@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>송년 보물찾기 · 큰 화면</title>
+  <title>송년 보물찾기 · 운영</title>
   <link rel="stylesheet" href="/fonts/jua/jua.css" />
   <style>
     :root { --ink: #2b1d14; --paper: #fbf3e2; --paper-edge: #e6d6b8; --red: #b8283c; --red-dark: #7e1526; --pine: #1f3d2f; --gold: #f2c14e; --gold-dark: #b8862a; --night: #0b1220; --display: 'Jua', system-ui, sans-serif; }
@@ -42,6 +42,13 @@
     .link { font: 1.7vw var(--display); padding: 1.2vh 2vw; border-radius: .8vw; text-decoration: none; color: var(--paper); border-color: rgba(251,243,226,.5); }
     #qcount { margin: 1.4vh 0 0; font-size: 1.3vw; color: #c9d0e6; }
     #qcount.warn { color: var(--gold); }
+    #missing { margin: 1vh 0 0; max-width: 40vw; font-size: 1.1vw; line-height: 1.5; color: #ffb3bd; }
+    #missing:empty { display: none; }
+    #lottery { margin-top: 3vh; text-align: center; }
+    #draw { background: var(--gold); color: var(--ink); border: 0; box-shadow: inset 0 -.35vw 0 var(--gold-dark); }
+    #draw:disabled { background: #3a4462; color: #8c95b0; box-shadow: none; cursor: default; }
+    #winners { margin-top: 1.4vh; }
+    #winners li { justify-content: center; font-size: 2vw; color: var(--gold); border: 0; }
 
     /* ranking board: a paper card with stitched border */
     .board { position: relative; align-self: start; background: var(--paper); color: var(--ink); border-radius: 1.4vw; padding: 3vh 2.4vw 2vh; box-shadow: 0 1.6vw 4vw rgba(0,0,0,.5); max-height: 88vh; box-sizing: border-box; overflow: hidden; }
@@ -95,21 +102,24 @@
       <div class="controls">
         <button id="start" type="button">시작</button>
         <button id="reset" type="button" class="ghost">리셋</button>
-        <a id="qlink" class="ghost link" href="#">문제 관리</a>
+        <a id="rlink" class="ghost link" href="#">명단 관리</a>
+        <a id="qlink" class="ghost link" href="#">우체국 퀴즈</a>
       </div>
       <p id="qcount"></p>
+      <p id="missing"></p>
     </section>
     <section class="board">
       <h2>순위</h2>
       <div id="left"></div>
       <ol id="rank"></ol>
-      <p id="empty">보물을 찾으면 여기에 이름이 올라가요</p>
+      <p id="empty">선물을 찾으면 여기에 이름이 올라가요</p>
     </section>
   </main>
   <section id="final" hidden>
     <h1>최종 순위</h1>
     <div id="podium"></div>
     <ol id="rest"></ol>
+    <div id="lottery"><button id="draw" type="button">추첨하기 (0/3)</button><ol id="winners"></ol></div>
     <div class="controls"><button id="reset2" type="button" class="ghost">리셋</button></div>
   </section>
   <script type="module" src="/src/admin.js"></script>

@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { TREASURE_SPOTS as TREASURES, SPAWN, MAP_HALF, COLLIDERS, PLATFORMS } from '../shared/map.js';
 import { resolveCollision, heightAt, lineOfSight, ceilingAt } from '../shared/collision.js';
-import { PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, STEP_HEIGHT, MIN_QUESTIONS, JUMP_SPEED, GRAVITY, HEAD_ROOM } from '../shared/constants.js';
+import { PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, STEP_HEIGHT, JUMP_SPEED, SANTA_GIFTS, GRAVITY, HEAD_ROOM } from '../shared/constants.js';
 
 // Walk the map on a 0.5 m grid from the spawn plaza using the game's own movement rules.
 // With jumps: from any cell you may hop onto a platform up to PEAK + STEP_HEIGHT higher whose edge
@@ -64,9 +64,11 @@ const canPick = (cells, t) => cells.some((c) =>
   Math.abs(c.y - t.y) <= PICKUP_HEIGHT &&
   lineOfSight([c.x, c.y + 1.2, c.z], [t.x, t.y + 0.4, t.z]));
 
-test('88 distinct hiding spots, comfortably more than the minimum question count', () => {
-  expect(TREASURES.length).toBe(88);
-  expect(TREASURES.length).toBeGreaterThan(MIN_QUESTIONS);
+test('distinct hiding spots, enough easy ones for the Santa gifts plus 40 colleagues', () => {
+  expect(TREASURES.length).toBeGreaterThanOrEqual(110);
+  expect(TREASURES.length).toBeGreaterThanOrEqual(40 + SANTA_GIFTS);
+  expect(TREASURES.filter((t) => t.stars === 1).length).toBeGreaterThanOrEqual(SANTA_GIFTS + 4);
+  expect(TREASURES.every((t) => [1, 2, 3].includes(t.stars))).toBe(true);
   const keys = new Set(TREASURES.map((t) => `${Math.round(t.x)},${Math.round(t.z)},${t.y}`));
   expect(keys.size).toBe(TREASURES.length);
 });
@@ -86,6 +88,18 @@ test('no treasure sits inside a solid', () => {
   const bad = TREASURES.filter((t) => COLLIDERS.some((b) =>
     Math.abs(t.x - b.x) < b.w / 2 && Math.abs(t.z - b.z) < b.d / 2 && t.y + 0.2 > (b.y ?? 0) && t.y + 0.2 < (b.y ?? 0) + b.h));
   expect(bad.map((t) => TREASURES.indexOf(t))).toEqual([]);
+});
+
+// ★★ and ★★★ on the ground must be out of sight of the two streets: no clear line from a walker's eyes on the street
+// (sampled every metre within 15 m: a 40 cm gift at night is lost in the fog beyond that) to the gift.
+// ★ gifts may be seen: they are the easy ones. High spots (1 m and up) are hard because of the climb, not concealment.
+const STREET = [];
+for (let t = -49; t <= 49; t += 1) for (const off of [-3.5, 0, 3.5]) STREET.push([off, t], [t, off]);
+const seenFromStreet = (t) => STREET.some(([x, z]) => Math.hypot(x - t.x, z - t.z) <= 15 && lineOfSight([x, 1.6, z], [t.x, t.y + 0.25, t.z]));
+
+test('★★ and ★★★ hiding spots cannot be seen from the streets', () => {
+  const bad = TREASURES.filter((t) => t.stars >= 2 && t.y < 1 && seenFromStreet(t));
+  expect(bad.map((t) => [TREASURES.indexOf(t), t.x, t.z, t.stars])).toEqual([]);
 });
 
 test('every tower deck can be climbed', () => {

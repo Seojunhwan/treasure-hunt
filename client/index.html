@@ -21,10 +21,10 @@
     }
     /* position: fixed on body stops iOS from leaving the page scrolled after the keyboard closes */
     html, body { margin: 0; position: fixed; inset: 0; overflow: hidden; background: var(--night); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; font-family: var(--display); }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+    body > canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
     #status, #fps, #hud, .stick, #score, #toast, #pickup, #mute { z-index: 2; }
     [hidden] { display: none !important; }
-    body.lobby #hud, body.lobby #score, body.lobby #jump { display: none; } /* the join card owns the screen until we're in */
+    body.lobby #hud, body.lobby #score, body.lobby #jump, body.lobby #cards, body.lobby #mini, body.lobby #feed { display: none; } /* the join card owns the screen until we're in */
     svg { display: block; }
 
     /* --- top-left: who am I + gift tag score --- */
@@ -153,16 +153,94 @@
     #rotate svg { width: 64px; height: 64px; color: var(--gold); animation: turn 2s ease-in-out infinite; }
     @keyframes turn { 40%, 60% { transform: rotate(-90deg); } }
     @media (orientation: portrait) { body:not(.desktop) #rotate { display: flex; } } /* desktop windows can be any shape */
+
+    /* --- score tag: points and lottery tickets --- */
+    #score .unit { font-size: 15px; margin-left: -4px; }
+    #score .tick { margin-left: 6px; padding-left: 10px; border-left: 2px dashed var(--paper-edge); font-size: 15px; }
+    #score .tick .tk { font-size: 20px; margin-left: 2px; }
+    #left { margin-top: 4px; color: var(--paper); font-size: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+    #left:empty { display: none; }
+
+    /* --- live top 5, under the score --- */
+    #mini { position: fixed; z-index: 2; top: calc(var(--top) + 72px); left: var(--left); width: 190px; padding: 8px 10px; border-radius: 10px; background: rgba(11,18,32,.55); color: var(--paper); font-size: 14px; pointer-events: none; }
+    #mini h4 { margin: 0 0 4px; font: 13px var(--display); color: var(--gold); letter-spacing: 1px; }
+    #mini ol, #result ol { list-style: none; margin: 0; padding: 0; }
+    #mini li, #result .rest li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+    #mini li i, #result .rest li i { font-style: normal; width: 1.4em; text-align: center; color: var(--gold); }
+    #mini li span, #result .rest li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #mini li b, #result .rest li b { font-weight: 400; }
+    #mini li.me, #result .rest li.me { color: var(--gold); }
+
+    /* --- feed: what everyone just found --- */
+    #feed { position: fixed; z-index: 2; left: var(--left); bottom: 64px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column-reverse; gap: 4px; pointer-events: none; max-width: 40vw; }
+    #feed li { padding: 5px 12px; border-radius: 14px; background: rgba(11,18,32,.6); color: var(--paper); font-size: 15px; animation: rise .3s ease-out; transition: opacity 1s; }
+    #feed li.old { opacity: 0; }
+
+    /* --- postcards: right side, under the sound button --- */
+    #cards { position: fixed; z-index: 2; top: calc(var(--top) + 54px); right: var(--right); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .postcard { width: 192px; padding: 6px 6px 5px; background: var(--paper); color: var(--ink); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.45); transform: rotate(-1deg); }
+    .postcard:nth-child(2) { transform: rotate(1deg); }
+    .postcard canvas { display: block; width: 192px; height: 120px; border-radius: 3px; background: #1b2140; }
+    .postcard .top { display: flex; justify-content: space-between; margin-top: 3px; font-size: 13px; }
+    .postcard .stars { color: var(--gold-dark); letter-spacing: 1px; }
+    .postcard .zoom { color: var(--red); }
+    .postcard .clue { margin: 1px 0 0; font-size: 13px; line-height: 1.3; word-break: keep-all; }
+
+    /* --- countdown and the "found it" card --- */
+    #countdown { position: fixed; z-index: 4; top: 38%; left: 50%; transform: translate(-50%, -50%); font-size: 140px; color: var(--gold); text-shadow: 0 6px 0 var(--red-dark), 0 10px 30px rgba(0,0,0,.6); pointer-events: none; }
+    #found { position: fixed; z-index: 4; left: 50%; top: 22%; transform: translateX(-50%); min-width: 340px; max-width: 70vw; padding: 14px 26px 12px; text-align: center; background: var(--paper); color: var(--ink); border: 3px solid var(--gold); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: none; animation: drop .4s cubic-bezier(.2,1.4,.4,1); }
+    #found .who { font-size: 24px; color: var(--red); }
+    #found .tmi { margin-top: 6px; font-size: 18px; line-height: 1.4; word-break: keep-all; }
+    #found .pts { margin-top: 8px; font-size: 15px; color: var(--gold-dark); }
+
+    /* --- post office card: the quiz, then the reward --- */
+    #quiz .q { white-space: pre-line; }
+    #quiz .close { position: relative; z-index: 1; display: block; margin: 12px auto 0; font: 15px var(--display); color: #7c6a52; background: transparent; border: 1px solid var(--paper-edge); border-radius: 8px; padding: 6px 16px; }
+    .choices.n4 { grid-template-columns: 1fr 1fr; }
+    .choices.rewards { grid-template-columns: 1fr; }
+    .choices .reward { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #fff; border: 2px solid var(--paper-edge); border-radius: 10px; }
+    .choices .reward .stars { color: var(--gold-dark); font-size: 14px; }
+    .choices .reward .clue { flex: 1; font-size: 15px; text-align: left; word-break: keep-all; }
+    .choices .reward button { min-height: 0; padding: 7px 10px; font-size: 15px; }
+    .choices .reward button:disabled { opacity: .4; }
+
+    /* --- results --- */
+    #result .card { width: min(880px, 94vw); max-height: 90vh; overflow: auto; padding: 30px 26px 18px; text-align: center; }
+    #result .card > * { position: relative; z-index: 1; }
+    #result .me-row { display: flex; align-items: baseline; justify-content: center; gap: 14px; }
+    #result .line { font-size: 20px; }
+    #result .helpers { font-size: 15px; color: var(--pine); margin-top: 4px; min-height: 1em; }
+    #result .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; margin-top: 14px; text-align: left; }
+    #result h3 { margin: 0 0 8px; font: 18px var(--display); color: var(--pine); }
+    #result .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-bottom: 10px; }
+    #result .place { flex: 1; text-align: center; background: #fff; border: 2px solid var(--paper-edge); border-radius: 10px; padding: 8px 4px; }
+    #result .place.p1 { padding: 18px 4px; border-color: var(--gold); }
+    #result .place .r { font-size: 26px; color: var(--red); }
+    #result .place .n { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #result .place .s { font-size: 14px; color: #7c6a52; }
+    #result .rest { max-height: 30vh; overflow: auto; columns: 2; font-size: 15px; }
+    #result .lottery { background: #fff; border: 2px solid var(--paper-edge); border-radius: 12px; padding: 12px; text-align: center; }
+    #result .lottery p { margin: 0 0 8px; font-size: 14px; color: #7c6a52; word-break: keep-all; }
+    #result .wheel { min-height: 1.3em; font-size: 34px; color: #a8957a; }
+    #result .wheel.win { color: var(--red); animation: drop .4s cubic-bezier(.2,1.4,.4,1); }
+    #result .winners li { font-size: 17px; padding: 3px 0; }
+    #result .winners li.me { color: var(--red); }
+    #result .none { margin: 10px 0; color: #7c6a52; }
   </style>
 </head>
 <body class="lobby">
   <div id="status" role="status"><i class="dot"></i><span class="name">연결 중…</span><span class="net"></span></div>
-  <div id="score" hidden aria-label="찾은 보물">
+  <div id="score" hidden aria-label="점수와 응모권">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1.5" fill="#b8283c"/><rect x="2" y="7" width="20" height="4" rx="1" fill="#d23a4f"/><rect x="10.5" y="7" width="3" height="14" fill="#f2c14e"/><path d="M12 7c-1.5-3-5-3.5-5-1.3S10 7 12 7zm0 0c1.5-3 5-3.5 5-1.3S14 7 12 7z" fill="none" stroke="#f2c14e" stroke-width="1.6"/></svg>
-    <b>0</b>
+    <b class="pts">0</b><span class="unit">점</span><span class="tick">응모권 <b class="tk">0</b></span>
   </div>
+  <div id="mini" hidden><h4>실시간 순위</h4><ol></ol></div>
+  <ul id="feed" aria-live="polite"></ul>
+  <div id="cards" hidden aria-label="내 엽서"></div>
+  <div id="countdown" hidden aria-live="assertive"></div>
+  <div id="found" role="status" hidden><div class="who"></div><div class="tmi"></div><div class="pts"></div></div>
   <div id="fps" aria-hidden="true"></div>
-  <div id="hud"><div class="plate"><div id="timer">--:--</div></div><div id="msg" role="status"></div></div>
+  <div id="hud"><div class="plate"><div id="timer">--:--</div></div><div id="msg" role="status"></div><div id="left"></div></div>
   <button id="mute" type="button" aria-label="소리 끄기">
     <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -171,16 +249,16 @@
   <div id="lockhint">화면을 클릭하면 마우스로 둘러볼 수 있어요 · <kbd>Esc</kbd>로 커서 꺼내기</div>
   <div id="toast" role="status" hidden></div>
   <button id="jump" type="button" aria-label="점프"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="currentColor"/></svg>점프</button>
-  <button id="pickup" type="button" hidden>열기<kbd>F</kbd></button>
+  <button id="pickup" type="button" hidden><span>열기</span><kbd>F</kbd></button>
   <button id="guide-btn" type="button" hidden>게임 방법</button>
   <div id="note" role="status" hidden><b></b><span></span></div>
 
-  <div id="quiz" class="sheet" role="dialog" aria-modal="true" aria-label="선물 퀴즈" hidden>
+  <div id="quiz" class="sheet" role="dialog" aria-modal="true" aria-label="산타 우체국" hidden>
     <div class="card">
-      <div class="title">선물 퀴즈</div>
+      <div class="title">산타 우체국</div>
       <p class="q"></p>
       <div class="choices"></div>
-      <div class="bar" aria-hidden="true"><i></i></div>
+      <button class="close" type="button">닫기 <kbd>Esc</kbd></button>
     </div>
   </div>
 
@@ -188,30 +266,36 @@
     <div class="card">
       <div class="title">게임 방법</div>
       <div class="tiles">
-        <section><h3>목표</h3><p>마을 곳곳에 숨은 선물 상자를 찾아 퀴즈를 맞히세요. 선물을 가장 많이 모은 사람이 우승이에요.</p></section>
+        <section><h3>목표</h3><p>마을에 숨은 선물을 찾아 가까이에서 <kbd>F</kbd>를 누르면 바로 내 거예요. 진짜 선물엔 <b>금색 리본</b>이 있어요(리본 없는 건 장식). 어려운 곳일수록 점수가 커요 (★ 1점 · ★★ 2점 · ★★★ 3점).</p></section>
+        <section><h3>엽서 3장</h3><p>오른쪽 엽서는 동료에게 온 선물이 숨은 곳의 풍경이에요. 그림 속 장소를 찾아가 주변을 뒤져 보세요. 엽서 선물을 누가 찾으면 새 엽서가 와요. 5분 남으면 엽서가 확대돼요.</p></section>
         <section><h3>이동</h3>
-          <p class="m">화면 왼쪽을 누른 채 끌면 조이스틱이에요. 끝까지 밀면 달려요. 화면 오른쪽을 끌면 시점이 돌아가요. 오른쪽 아래 <b>점프</b> 버튼으로 뛰어올라요.</p>
-          <p class="d"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키로 이동, <kbd>Space</kbd>로 점프, 화면을 한 번 클릭하면 마우스 움직임만으로 시점이 돌아가요 (<kbd>Esc</kbd>로 커서 꺼내기).</p></section>
-        <section><h3>선물 열기</h3>
-          <p class="m">선물 가까이 가면 오른쪽 아래에 <b>열기</b> 버튼이 나와요.</p>
-          <p class="d">선물 가까이 가서 <kbd>F</kbd>를 누르세요.</p>
-          <p>집 안, 계단으로 오르는 2층 다락방, 망루 위아래, 집 뒤편, 점프해야 닿는 상자·돌 유적·비계 위까지 살펴보세요. 벽 너머로는 열 수 없어요.</p></section>
-        <section><h3>퀴즈</h3><p>선물마다 문제가 하나씩 있어요. 20초 안에 <span class="m">보기를 누르세요.</span><span class="d">보기를 클릭하거나 숫자 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>…를 누르세요.</span> 푸는 동안 캐릭터는 멈춰요.</p></section>
-        <section><h3>정답과 오답</h3><p>가장 먼저 맞힌 사람이 선물을 가져가요. 틀리거나 시간이 지나면 그 선물은 나만 다시 열 수 없어요. 다른 사람은 도전할 수 있어요.</p></section>
-        <section><h3>마지막 3분 힌트</h3><p>아직 남은 선물에 가까워질수록 삑삑 소리가 빨라지고 화면 가장자리가 빛나요.</p></section>
+          <p class="m">화면 왼쪽을 누른 채 끌면 조이스틱이에요. 화면 오른쪽을 끌면 시점이 돌아가요.</p>
+          <p class="d"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키로 이동, <kbd>Space</kbd>로 점프, 화면을 한 번 클릭하면 마우스로 시점이 돌아가요 (<kbd>Esc</kbd>로 커서 꺼내기).</p></section>
+        <section><h3>내 선물</h3><p>내 이름이 붙은 선물은 내가 열 수 없어요. 다른 사람이 찾아 주면 나도 응모권 +1. 어디 있는지 알려줘도 돼요!</p></section>
+        <section><h3>산타 우체국</h3><p>광장 남쪽 초록 가게에서 <kbd>F</kbd>. 동료 퀴즈를 맞히면 엽서 1장을 확대하거나 새 엽서로 바꿔요. 틀려도 잃는 건 없어요 (30초 쉬기).</p></section>
+        <section><h3>경품</h3><p>1·2위는 점수 순위로, 나머지 3개는 응모권 추첨으로 드려요. 선물 1개당 응모권 1장 (최대 5장). 마지막 3분엔 내 엽서 선물에 가까울수록 삑삑 소리가 빨라져요.</p></section>
       </div>
       <button class="close" type="button">알겠어요</button>
     </div>
   </div>
 
   <div id="result" class="sheet" role="status" hidden>
-    <div class="card"><div class="title">게임 종료</div><div class="rank"></div><div class="mine"></div><div class="sub">큰 화면에서 전체 순위를 확인하세요</div></div>
+    <div class="card">
+      <div class="title">게임 종료</div>
+      <div class="me-row"><span class="rank"></span><span class="line"></span></div>
+      <div class="helpers"></div>
+      <div class="cols">
+        <div><h3>최종 순위</h3><div class="podium"></div><ol class="rest"></ol></div>
+        <div class="lottery"><h3>응모권 추첨 3명</h3><p>1·2위를 뺀 응모권을 가진 사람 중에서, 응모권이 많을수록 잘 뽑혀요</p><div class="wheel">?</div><ol class="winners"></ol></div>
+      </div>
+    </div>
   </div>
 
   <form id="join" class="sheet" hidden>
     <div class="logo"><small>2026 송년회</small><strong>보물찾기</strong></div>
     <div class="card">
-      <input id="name" maxlength="12" placeholder="닉네임 (1~12자)" autocomplete="off" aria-label="닉네임" required />
+      <input id="name" maxlength="12" placeholder="내 이름 (명단 그대로)" autocomplete="off" aria-label="이름" list="names" required />
+      <datalist id="names"></datalist>
       <button type="submit">입장하기</button>
     </div>
     <p id="join-error" role="alert"></p>

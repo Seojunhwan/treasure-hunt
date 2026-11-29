@@ -3,4 +3,6 @@ dist/
 .DS_Store
 # live question bank (team trivia stays out of git); seeded from questions.sample.json
 data/questions.json
+# participants and their survey answers
+data/roster.json
 data/settings.json

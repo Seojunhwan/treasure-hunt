@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { load, townHouse } from './kit.js';
-import { S, MAP_HALF, SPAWN, HOUSES, TOWERS, PROPS, ROOMS, LAMPS, FURNITURE_SCALE, SCAFFOLDS, LOFT_FLOORS, HOUSE_STAIRS, houseSize, rot } from '../../../shared/map.js';
+import { S, MAP_HALF, SPAWN, HOUSES, TOWERS, PROPS, ROOMS, LAMPS, FURNITURE_SCALE, SCAFFOLDS, LOFT_FLOORS, HOUSE_STAIRS, SPINNERS, houseSize, rot } from '../../../shared/map.js';
 
 const Q = Math.PI / 2;
 
 // Static scenery is built from the shared map data, then merged into a handful of meshes:
 // hundreds of kit pieces would otherwise be hundreds of draw calls on a phone.
+// Resolves to update(dt), which turns the windmill and watermill wheels.
 export async function buildWorld(scene) {
   scene.add(new THREE.HemisphereLight(0x8a9ad6, 0x2a2238, 1.25));
   const moon = new THREE.DirectionalLight(0xa8b8ff, 0.7);
@@ -85,8 +86,20 @@ export async function buildWorld(scene) {
   for (const s of SCAFFOLDS) jobs.push(load('survival-kit', 'structure-floor').then((o) => put(o, s.x, 0, s.z, 0, 5)));
   for (const l of LAMPS) jobs.push(load('fantasy-town-kit', 'lantern').then((o) => put(o, l.x, 0, l.z, 0, 2.6)));
 
+  // wheels stay separate (they move); each turns about its own local x axis
+  const wheels = await Promise.all(SPINNERS.map((w) => load(w.pack, w.name).then((o) => {
+    const g = new THREE.Group();
+    g.position.set(w.x, w.y, w.z);
+    g.rotation.y = w.rot * Q;
+    o.scale.setScalar(w.s);
+    g.add(o);
+    scene.add(g);
+    return { o, speed: w.speed };
+  })));
+
   await Promise.all(jobs);
   scene.add(mergeStatic(statics));
+  return (dt) => { for (const w of wheels) w.o.rotation.x += w.speed * dt; };
 }
 
 // 5 x 5 m deck at 2.5 m on four posts, railings, stairs on the local +z side (left half).

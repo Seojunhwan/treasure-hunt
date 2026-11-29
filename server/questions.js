@@ -1,19 +1,18 @@
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { TREASURE_SPOTS } from '../shared/map.js';
 
 const DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const FILE = DIR + 'questions.json';
 const SAMPLE = DIR + 'questions.sample.json';
-export const MAX_QUESTIONS = TREASURE_SPOTS.length; // one hiding spot per question
+export const MAX_QUESTIONS = 100; // post office quiz bank; optional, roster questions are generated
 
 const str = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
 // Admin input crosses a trust boundary: check everything, return { list } or { error }.
 export function validateQuestions(input) {
   if (!Array.isArray(input)) return { error: '문제 목록 형식이 올바르지 않아요' };
-  if (input.length > MAX_QUESTIONS) return { error: `문제는 최대 ${MAX_QUESTIONS}개까지 넣을 수 있어요 (숨길 자리 수)` };
+  if (input.length > MAX_QUESTIONS) return { error: `문제는 최대 ${MAX_QUESTIONS}개까지 넣을 수 있어요` };
   const list = [];
   for (const [i, raw] of input.entries()) {
     const n = i + 1;

@@ -1,4 +1,4 @@
-// Admin page for the quiz bank. Edits stay local until "저장"; the server validates everything again.
+// Admin page for the post office quiz bank (optional: roster questions are generated). Edits stay local until "저장"; the server validates everything again.
 const token = new URLSearchParams(location.search).get('token') ?? '';
 const $ = (id) => document.getElementById(id);
 let questions = [], min = 25, max = 60, dirty = false;
@@ -11,7 +11,7 @@ function message(text, kind = '') { $('msg').textContent = text; $('msg').classN
 function markDirty() { dirty = true; message('저장하지 않은 변경이 있어요'); updateCount(); }
 function updateCount() {
   const n = questions.length;
-  $('count').textContent = `${n}개 · 최소 ${min} · 최대 ${max}`;
+  $('count').textContent = `${n}개 · 명단 퀴즈와 섞여 나와요 · 최대 ${max}`;
   $('count').classList.toggle('warn', n < min || n > max);
 }
 
@@ -63,7 +63,7 @@ $('save').onclick = async () => {
   questions = data.questions;
   dirty = false;
   render();
-  message(questions.length < min ? `저장했어요. 시작하려면 ${min - questions.length}개 더 필요해요` : '저장했어요', questions.length < min ? 'err' : 'ok');
+  message('저장했어요', 'ok');
 };
 
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createAvatar, variantFor } from './avatar.js';
 import { createTrail } from './fx.js';
 
-function makeLabel(text) {
+export function makeLabel(text) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const g = c.getContext('2d');
@@ -82,6 +82,7 @@ export function createRemotePlayers(scene, fx) {
       }
     },
     pickUp(id) { others.get(id)?.avatar.pickUp(); },
+    setVisible(v) { for (const o of others.values()) o.avatar.root.visible = v; },
     // where everyone is and how fast they move, for pushable props
     pushers(out) {
       for (const o of others.values()) {

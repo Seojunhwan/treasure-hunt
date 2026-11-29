@@ -7,8 +7,8 @@ function load() {
   try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
 }
 
-// Wraps the socket. Remembers the token so a refresh or a locked phone rejoins as the same player.
-export function connect({ onStatus, onState, onCorrect, onFound, onTreasures }) {
+// Wraps the socket. Remembers the token so a refresh rejoins as the same player.
+export function connect({ onStatus, onState, onCorrect, onFound, onTreasures, onCards, onStats, onDelivered, onLottery }) {
   const socket = io();
   let session = load();
   let joined = false;
@@ -33,7 +33,11 @@ export function connect({ onStatus, onState, onCorrect, onFound, onTreasures }) 
   socket.on('world:state', onState);
   socket.on('player:correct', onCorrect);
   socket.on('game:treasures', (list) => onTreasures?.(list));
-  socket.on('treasure:found', ({ playerId, treasureId }) => onFound?.(playerId, treasureId));
+  socket.on('treasure:found', (msg) => onFound?.(msg));
+  socket.on('player:cards', (cards) => onCards?.(cards));
+  socket.on('player:stats', (s) => onStats?.(s));
+  socket.on('gift:delivered', (msg) => onDelivered?.(msg));
+  socket.on('lottery:draw', (msg) => onLottery?.(msg));
 
   let last = '';
   return {
