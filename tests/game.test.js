@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION } from '../server/game.js';
+import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions } from '../server/game.js';
 import * as map from '../shared/map.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 import { resolveCollision } from '../shared/collision.js';
@@ -619,4 +619,39 @@ test('desk quirks: raiz.kim chair sits mid-aisle with room to pass; leaf desks t
     expect(line).toContain(id === 'huni.combo' ? '커다란 잎' : '광합성 담당');
     expect(line).not.toMatch(/yves|xia|zinga|가린|막/);
   }
+});
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started, then progress, then done', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const a = join(g, { name: 'A' }, T0).player;
+  start(g, T0);
+  const m = () => Object.fromEntries(personalMissions(g, a).map((x) => [x.id, x]));
+  expect(personalMissions(g, a)).toHaveLength(6);
+  expect(Object.values(m()).every(({ open, done }) => !open && !done)).toBe(true);
+
+  const inspect = (id) => { const t = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS, CDRAGON].find((x) => x.id === id); standAt(a, t); return inspectOffice(g, a, id, T0 + 1000); };
+  inspect('dion.ho');
+  expect(m().dion.open).toBe(false); // one look could be anything
+  inspect('dion.ho');
+  expect(m().dion).toMatchObject({ open: true, done: false, progress: '2/5' });
+  inspect('dion.ho'); inspect('dion.ho'); inspect('dion.ho');
+  expect(m().dion).toMatchObject({ open: true, done: true, progress: null });
+
+  inspect('daisy.dani');
+  expect(m().daisy).toMatchObject({ open: true, name: '데이지 자리' });
+  expect(m().daisy.progress).toMatch(/^자리 \d+\/56$/);
+
+  const [firstCard] = [...g.leaderMission.cards.keys()];
+  inspect(firstCard);
+  expect(m().leader).toMatchObject({ open: true, progress: '1/3' });
+
+  inspect(OFFICE_OBJECTS.find(({ kind }) => kind === 'mirror').id);
+  expect(m().latte).toMatchObject({ open: true, progress: '재료 0/3' });
+
+  inspect(CDRAGON.id);
+  expect(m().cdragon).toMatchObject({ open: true, done: true });
+  expect(m()['lounge-note'].done).toBe(false);
+  const personal = g.treasures.findIndex((t) => !t.shared);
+  a.collected.add(personal);
+  expect(m()['lounge-note']).toMatchObject({ open: true, done: true });
 });

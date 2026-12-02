@@ -37,6 +37,20 @@
     #score::before { content: ''; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--night); } /* tag hole */
     #score svg { width: 22px; height: 22px; }
     #score b { font-weight: 400; font-size: 24px; line-height: 1; min-width: 1ch; }
+    /* personal missions: a fold-out list under the ticket tag */
+    #missions { position: fixed; z-index: 2; top: calc(var(--top) + 76px); left: var(--left); min-width: 190px; max-width: 260px; padding: 7px 12px; border-radius: 10px;
+      background: rgba(251,243,226,.92); color: var(--ink); font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+    #missions summary { cursor: pointer; font: 16px var(--display); list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+    #missions summary::after { content: '▾'; color: #8a7a66; }
+    #missions:not([open]) summary::after { content: '▸'; }
+    #missions ol { margin: 6px 0 2px; padding: 0; list-style: none; display: grid; gap: 3px; }
+    #missions li { display: flex; justify-content: space-between; gap: 10px; }
+    #missions li small { color: #6d5f4e; font-size: 13px; }
+    #missions li.done { color: var(--pine); }
+    #missions li.closed { color: #9a8b78; letter-spacing: .1em; }
+    #missions li.hint { flex-direction: column; gap: 0; }
+    #missions li.hint small { letter-spacing: 0; font-style: italic; }
+    body.lobby #missions { display: none; }
 
     /* --- top-center: hanging timer sign --- */
     #hud { position: fixed; top: 0; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
@@ -187,6 +201,7 @@
     <span id="score-label" hidden>응모권</span>
     <b>0</b>
   </div>
+  <details id="missions" open hidden><summary>개인 미션 <b>0/6</b></summary><ol></ol></details>
   <div id="fps" aria-hidden="true"></div>
   <div id="hud"><div class="plate"><div id="timer">--:--</div></div><div id="msg" role="status"></div></div>
   <button id="mute" type="button" aria-label="소리 끄기">

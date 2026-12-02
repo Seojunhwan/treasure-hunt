@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { Server } from 'socket.io';
-import { createGame, join, move, snapshot, start, reset, tick, isAdminToken, openTreasure, answerTreasure, treasureLayout, setQuestions, inspectOffice, ticketTotals } from './game.js';
+import { createGame, join, move, snapshot, start, reset, tick, isAdminToken, openTreasure, answerTreasure, treasureLayout, setQuestions, inspectOffice, ticketTotals, personalMissions } from './game.js';
 import { loadQuestions, saveQuestions, validateQuestions, MAX_QUESTIONS } from './questions.js';
 import { loadSettings, saveSettings, validateJoinUrl } from './settings.js';
 import { TICK_MS, GAME_SECONDS_DEFAULT, MIN_QUESTIONS, OPENING_MS } from '../shared/constants.js';
@@ -79,7 +79,7 @@ io.on('connection', (socket) => {
     player.lastMoveAt = Date.now();
     socket.join('players');
     const { token, id, name, x, y, z, ry, score } = player;
-    ack({ token, id, name, x, y, z, ry, score, treasures: treasureLayout(game), tried: [...player.tried], collected: [...player.collected] });
+    ack({ token, id, name, x, y, z, ry, score, treasures: treasureLayout(game), tried: [...player.tried], collected: [...player.collected], missions: missionsOf(player) });
   });
 
   socket.on('player:move', (msg) => {
@@ -93,13 +93,16 @@ io.on('connection', (socket) => {
     }
   }
 
+  // only the office note hunt has personal missions; other modes get none
+  const missionsOf = (p) => (game.noteHunt ? personalMissions(game, p) : undefined);
+
   function handleNearbyAction(action, msg, ack) {
     if (typeof ack !== 'function' || !player || player.socketId !== socket.id) return;
     const now = Date.now();
     // the tap carries the freshest position; it still goes through the speed check
     if (Number.isFinite(msg?.x) && Number.isFinite(msg?.z)) updatePlayerPosition({ x: msg.x, z: msg.z, y: msg.y, ry: player.ry }, now);
     const result = action(game, player, msg?.id, now);
-    ack(result);
+    ack({ ...result, missions: missionsOf(player) });
     if (result.shared) broadcast();
   }
 
