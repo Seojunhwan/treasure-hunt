@@ -52,12 +52,11 @@ const workstations = deskPositions.flatMap((seat) => {
   ];
 });
 
-// A tall leaf on the divider-side corner of these desks screens the monitor. Decoration only: no collision.
-// dir: which end of the desk (+1 = +x). Layout coordinates.
+// A big leaf grows from the divider top and arches over the seat, screening the monitor. Decoration only: no collision.
+// x: desk center, z: divider line, y: divider top, side: toward the seat, dir: the desk end it leans to. Layout coordinates.
 export const LEAF_SCREENS = [['huni.combo', 1], ['teemo.captain', -1]].map(([name, dir]) => {
   const seat = deskPositions.find((s) => seatName(s) === name);
-  // Pot on the divider-side corner toward `dir`; the broad leaf arches back over the monitor.
-  return { name, dir, side: seat.side, x: seat.x + dir * (DESK.w / 2 - 0.25), z: seat.z - seat.side * (DESK.d / 2 - 0.18), y: DESK.h };
+  return { name, dir, side: seat.side, x: seat.x, z: seat.z - seat.side * DESK.d / 2, y: DESK.h + 0.38 }; // 0.38: divider panel height
 });
 const plants = [-20, -11.8, -2.8, 6.2, 16.3].map((z) => ({
   name: 'pottedPlant', x: -15.9, z, w: 0.72, h: 1.45, d: 0.72, q: 0, y: 0, solid: true,

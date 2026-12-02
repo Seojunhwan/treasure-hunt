@@ -28,7 +28,7 @@ const deskProps = [
   },
   {
     left: [
-      [null, 'books', 'lampRoundTable', 'laptop'], // huni.combo: the leaf screen takes this corner
+      ['radio', 'books', 'lampRoundTable', 'laptop'],
       ['plantSmall2', 'laptop', 'lampSquareTable', 'bear'],
     ],
     right: [
@@ -97,21 +97,38 @@ export function createDeskHighlight(scene, furniture) {
   };
 }
 
-// Small pot with two or three broad leaves rising to about head height (1.5 layout = 1.8 m in game).
-function addLeafScreen(group, { x, z, y, dir, side }) {
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 10), new THREE.MeshLambertMaterial({ color: 0xb4633e }));
-  pot.position.set(x, y + 0.08, z);
-  group.add(pot);
-  const green = new THREE.MeshLambertMaterial({ color: 0x55a85e });
-  const leaf = new THREE.SphereGeometry(0.5, 12, 8);
-  // [height, width, lean toward the desk end, offset toward the desk end]; the first leaf covers the monitor
-  for (const [h, w, lean, dx] of [[0.6, 1.0, -0.12, -0.54], [0.44, 0.4, 0.35, 0.08], [0.38, 0.36, -0.55, -0.22]]) {
-    const mesh = new THREE.Mesh(leaf, green);
-    mesh.scale.set(w, h, 0.04); // broad face toward the opposite desk
-    mesh.position.set(x + dir * dx, y + 0.16 + h / 2, z + side * 0.02);
-    mesh.rotation.z = -dir * lean;
-    group.add(mesh);
+// One curved blade: a ribbon along `points` (offsets from the base; z runs toward the seat), widest in the middle.
+function leafBlade(points, width, base, side, material) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([dx, dy, dz]) => new THREE.Vector3(base.x + dx, base.y + dy, base.z + side * dz)));
+  const steps = 24;
+  const position = [];
+  const index = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const p = curve.getPoint(t);
+    const half = width / 2 * Math.min(1, (1 - t) / 0.18) * (0.8 + 0.2 * Math.sin(Math.PI * t));
+    position.push(p.x - half, p.y, p.z, p.x + half, p.y, p.z);
+    if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, material);
+}
+
+// A planter on the divider; the big blade rises from it and arches over the seated head (about 1.3 layout).
+function addLeafScreen(group, { x, z, y, dir, side }) {
+  const planter = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.16), new THREE.MeshLambertMaterial({ color: 0xb4633e }));
+  planter.position.set(x + dir * 0.45, y + 0.06, z); // the blade fans out from here toward the desk center
+  group.add(planter);
+  const green = new THREE.MeshLambertMaterial({ color: 0x4f9d58, side: THREE.DoubleSide });
+  const light = new THREE.MeshLambertMaterial({ color: 0x6cb86f, side: THREE.DoubleSide });
+  const base = { x, y: y - 0.02, z };
+  // [x, height above the divider, distance toward the seat]
+  group.add(leafBlade([[0, 0, 0], [0, 0.4, 0.02], [0, 0.66, 0.3], [0, 0.7, 0.8], [0, 0.5, 1.3]], 1.5, base, side, green));
+  group.add(leafBlade([[dir * 0.45, 0.1, 0], [dir * 0.55, 0.4, -0.02], [dir * 0.7, 0.58, 0.25], [dir * 0.8, 0.5, 0.7]], 0.55, base, side, light));
+  group.add(leafBlade([[-dir * 0.3, 0, 0], [-dir * 0.45, 0.28, 0], [-dir * 0.6, 0.45, 0.22], [-dir * 0.7, 0.38, 0.6]], 0.45, base, side, light));
 }
 
 export async function addDeskDetails(scene, mergeStatic) {
