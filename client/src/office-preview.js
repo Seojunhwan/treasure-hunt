@@ -97,7 +97,7 @@ views.forEach((button) => button.onclick = () => {
     destination = { target: officePoint(-24, -6, -34), pos: officePoint(-12, 2.1, -16) };
   } else if (zone.startsWith('leaf-')) {
     // Eye of someone seated at `from`, looking at the monitor the leaf screen hides.
-    const [from, to] = { 'leaf-teemo': ['zinga.k', 'teemo.captain'], 'leaf-huni': ['yves.xmas', 'huni.combo'], 'leaf-huni-xia': ['xia.lala', 'huni.combo'] }[zone];
+    const [from, to] = { 'leaf-teemo': ['zinga.k', 'teemo.captain'], 'leaf-huni': ['yves.xmas', 'huni.combo'], 'leaf-huni-xia': ['xia.lala', 'huni.combo'], 'leaf-owner': ['huni.combo', 'huni.combo'] }[zone];
     const seat = (id) => DESK_INTERACTIONS.find((desk) => desk.id === id);
     const a = seat(from), b = seat(to);
     destination = {

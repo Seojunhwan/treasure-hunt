@@ -24,7 +24,7 @@
 ### 책상 디테일
 
 - raiz.kim 의자는 책상 중심에서 3.9(맵 좌표) 떨어진 뒤 통로 가운데에 있다(`office.js`의 `PUSHED_CHAIR_SEAT`). 이동은 계속 막고 양옆으로 지나갈 수 있다.
-- huni.combo·teemo.captain 책상 칸막이 쪽 모서리에 큰 잎 화분이 있다(`LEAF_SCREENS`, 충돌 없음). 맞은편·대각선 자리 시선은 `/office.html?view=leaf-teemo`, `leaf-huni`, `leaf-huni-xia`로 확인한다.
+- huni.combo·teemo.captain 책상의 파티션 위에서 큰 잎이 자라 앉은 자리 머리 위까지 아치처럼 넘어온다(`LEAF_SCREENS`, 충돌 없음). 맞은편·대각선 자리 시선은 `/office.html?view=leaf-teemo`, `leaf-huni`, `leaf-huni-xia`로 확인한다.
 
 ## 배치 바꾸기
 
