@@ -74,8 +74,8 @@ export function addLoungeDetails(scene, {
     panel(w, h, x, y, z, angle, sign);
   }
   const cafeWallX = shopWall.x - 20.78;
-  label('카페', 4.2, 0.72, cafeWallX, 2.35, front + 20.5, Math.PI / 2);
-  label('사내매점', 4.2, 0.72, shopWall.x, 2.35, front + 53.88, Math.PI);
+  label('KAFE', 4.2, 0.72, cafeWallX, 2.35, front + 20.5, Math.PI / 2);
+  label('K-MART', 4.2, 0.72, shopWall.x, 2.35, front + 53.88, Math.PI);
 
   const props = new THREE.Group();
   addTableware(props, diningTables);
