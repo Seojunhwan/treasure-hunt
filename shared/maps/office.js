@@ -37,12 +37,28 @@ for (const [island, rowZ] of deskRows.entries()) {
   }
 }
 
-const workstations = deskPositions.flatMap(({ x, z, side, q }) => [
+const seatName = ({ seatRow, seatColumn }) => OFFICE_SEAT_ROWS[seatRow]?.[seatColumn]?.[0];
+// raiz.kim pushes the chair back into the middle of the aisle when leaving the desk.
+const PUSHED_CHAIR_SEAT = 'raiz.kim';
+const PUSHED_CHAIR_OFFSET = 3.9;
+const workstations = deskPositions.flatMap((seat) => {
+  const { x, z, side, q } = seat;
+  const pushed = seatName(seat) === PUSHED_CHAIR_SEAT;
+  return [
   { name: 'desk', x, z, ...DESK, q, y: 0, solid: true },
-  { name: 'chairDesk', x, z: z + side * 1.08, w: 0.68, h: 1.03, d: 0.72, q, y: 0, solid: true },
+  { name: 'chairDesk', x, z: z + side * (pushed ? PUSHED_CHAIR_OFFSET : 1.08), w: 0.68, h: 1.03, d: 0.72, q, y: 0, solid: true, ...(pushed ? { pushed: true } : {}) },
   { name: 'computerScreen', x, z: z - side * 0.29, w: 0.7, h: 0.52, d: 0.19, q, y: DESK.h },
   { name: 'computerKeyboard', x, z: z + side * 0.18, w: 0.55, h: 0.045, d: 0.18, q, y: DESK.h },
-]);
+  ];
+});
+
+// A tall leaf on the divider-side corner of these desks screens the monitor. Decoration only: no collision.
+// dir: which end of the desk (+1 = +x). Layout coordinates.
+export const LEAF_SCREENS = [['huni.combo', 1], ['teemo.captain', -1]].map(([name, dir]) => {
+  const seat = deskPositions.find((s) => seatName(s) === name);
+  // Pot on the divider-side corner toward `dir`; the broad leaf arches back over the monitor.
+  return { name, dir, side: seat.side, x: seat.x + dir * (DESK.w / 2 - 0.25), z: seat.z - seat.side * (DESK.d / 2 - 0.18), y: DESK.h };
+});
 const plants = [-20, -11.8, -2.8, 6.2, 16.3].map((z) => ({
   name: 'pottedPlant', x: -15.9, z, w: 0.72, h: 1.45, d: 0.72, q: 0, y: 0, solid: true,
 }));
@@ -214,6 +230,7 @@ export const OFFICE_LAYOUT = {
   floorProps,
   waterDispenser,
   airPurifiers,
+  leafScreens: LEAF_SCREENS,
 };
 
 function scaledPoint({ x, z }) {

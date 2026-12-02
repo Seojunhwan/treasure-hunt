@@ -19,7 +19,12 @@
 
 ## 살펴볼 수 있는 사물
 
-책상 말고도 정수기, 냉장고 두 대, 라운지 거울, 컵 반납대 두 곳, 커피머신, 블렌더, 라운지 트리, 입구 트리를 살펴볼 수 있다. 위치와 평소 문구, 크리스마스 라떼 힌트 사슬(`LATTE_CHAIN`)은 `shared/maps/office-objects.js` 한 곳에 있다. 리더 미션의 글자 카드(zinga.k·eddy.growth·scott.an 책상)와 정답 사물은 서버의 `LEADER_MISSION`(`server/game.js`)에서 정하고, 글자는 출발한 뒤 서버가 보내 책상 위에 그린다.
+책상 말고도 정수기, 냉장고 두 대, 라운지 거울, 컵 반납대 두 곳, 커피머신, 블렌더, 라운지 트리, 입구 트리, 통로 가운데로 밀려난 raiz.kim의 의자를 살펴볼 수 있다. 위치와 평소 문구, 크리스마스 라떼 힌트 사슬(`LATTE_CHAIN`)은 `shared/maps/office-objects.js` 한 곳에 있다. 리더 미션의 글자 카드(zinga.k·eddy.growth·scott.an 책상)와 정답 사물은 서버의 `LEADER_MISSION`(`server/game.js`)에서 정하고, 글자는 출발한 뒤 서버가 보내 책상 위에 그린다.
+
+### 책상 디테일
+
+- raiz.kim 의자는 책상 중심에서 3.9(맵 좌표) 떨어진 뒤 통로 가운데에 있다(`office.js`의 `PUSHED_CHAIR_SEAT`). 이동은 계속 막고 양옆으로 지나갈 수 있다.
+- huni.combo·teemo.captain 책상 칸막이 쪽 모서리에 큰 잎 화분이 있다(`LEAF_SCREENS`, 충돌 없음). 맞은편·대각선 자리 시선은 `/office.html?view=leaf-teemo`, `leaf-huni`, `leaf-huni-xia`로 확인한다.
 
 ## 배치 바꾸기
 

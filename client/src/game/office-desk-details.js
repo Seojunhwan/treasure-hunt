@@ -28,7 +28,7 @@ const deskProps = [
   },
   {
     left: [
-      ['radio', 'books', 'lampRoundTable', 'laptop'],
+      [null, 'books', 'lampRoundTable', 'laptop'], // huni.combo: the leaf screen takes this corner
       ['plantSmall2', 'laptop', 'lampSquareTable', 'bear'],
     ],
     right: [
@@ -97,8 +97,25 @@ export function createDeskHighlight(scene, furniture) {
   };
 }
 
+// Small pot with two or three broad leaves rising to about head height (1.5 layout = 1.8 m in game).
+function addLeafScreen(group, { x, z, y, dir, side }) {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 10), new THREE.MeshLambertMaterial({ color: 0xb4633e }));
+  pot.position.set(x, y + 0.08, z);
+  group.add(pot);
+  const green = new THREE.MeshLambertMaterial({ color: 0x55a85e });
+  const leaf = new THREE.SphereGeometry(0.5, 12, 8);
+  // [height, width, lean toward the desk end, offset toward the desk end]; the first leaf covers the monitor
+  for (const [h, w, lean, dx] of [[0.6, 1.0, -0.12, -0.54], [0.44, 0.4, 0.35, 0.08], [0.38, 0.36, -0.55, -0.22]]) {
+    const mesh = new THREE.Mesh(leaf, green);
+    mesh.scale.set(w, h, 0.04); // broad face toward the opposite desk
+    mesh.position.set(x + dir * dx, y + 0.16 + h / 2, z + side * 0.02);
+    mesh.rotation.z = -dir * lean;
+    group.add(mesh);
+  }
+}
+
 export async function addDeskDetails(scene, mergeStatic) {
-  const { deskPartitions, deskSections } = OFFICE_LAYOUT;
+  const { deskPartitions, deskSections, leafScreens } = OFFICE_LAYOUT;
   const details = new THREE.Group();
   const fabric = new THREE.MeshLambertMaterial({ color: 0x8faaa0 });
   const trim = new THREE.MeshLambertMaterial({ color: 0x516861 });
@@ -110,6 +127,8 @@ export async function addDeskDetails(scene, mergeStatic) {
     cap.position.set(x, y + h - capHeight / 2, z);
     details.add(panel, cap);
   }
+
+  for (const screen of leafScreens) addLeafScreen(details, screen);
 
   const props = [];
   for (const [index, section] of deskSections.entries()) {

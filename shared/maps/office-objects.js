@@ -9,6 +9,7 @@ const cafeFridge = model('kitchenFridge');
 const shopFridge = model('kitchenFridgeLarge');
 const coffee = model('kitchenCoffeeMachine');
 const blender = furniture.filter((item) => item.name === 'kitchenBlender').at(-1);
+const pushedChair = furniture.find((item) => item.pushed);
 const entranceTree = furniture.find((item) => item.name === 'tree-decorated' && item.pack === 'holiday-kit' && item.h < 3);
 const { mirrorPillar: pillar, xmasTree, cafeService } = lounge;
 
@@ -47,6 +48,11 @@ export const OFFICE_OBJECTS = [
     id: 'coffee-machine', kind: 'coffee', name: '커피머신', reach: 2.4,
     ...at(coffee.x + coffee.w / 2 + 0.1, coffee.y + 0.25, coffee.z),
     line: '원두 향이 좋다. 레시피 없이 누르기엔 버튼이 너무 많다.',
+  },
+  {
+    id: 'raiz-chair', kind: 'chair', name: '의자', reach: 2.4,
+    ...at(pushedChair.x, pushedChair.h + 0.1, pushedChair.z),
+    line: '의자가 통로 한가운데까지 밀려나 있다. 라이즈가 급하게 회의에 갔나 보다.',
   },
   {
     id: 'lounge-tree', kind: 'lounge-tree', name: '라운지 트리', reach: 3.4,

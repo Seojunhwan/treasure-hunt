@@ -44,9 +44,9 @@
 - [x] zinga.md·SPEC.md·이 파일의 "선물 투하", `client/index.html` pickup 안내의 "선물 상자"를 쪽지·응모권으로
 
 ### 6. desk-quirks (낮음) — `feature/desk-quirks`
-- [ ] raiz.kim 의자를 뒤 통로 가운데로, 이동은 계속 막고 양쪽 통과 공간 유지, 살펴보기 문구
-- [ ] huni.combo·teemo.captain 책상 큰 잎 가림막 (충돌 없음, 높이 약 1.8 m), 잎 문구로 교체
-- [ ] `/office.html?view=desks`로 yves.xmas·xia.lala → 후니, zinga.k → 티모 모니터 가림 확인
+- [x] raiz.kim 의자를 뒤 통로 가운데로, 이동은 계속 막고 양쪽 통과 공간 유지, 살펴보기 문구
+- [x] huni.combo·teemo.captain 책상 큰 잎 가림막 (충돌 없음, 높이 약 1.8 m), 잎 문구로 교체
+- [x] `/office.html?view=leaf-huni`·`leaf-huni-xia`·`leaf-teemo`로 yves.xmas·xia.lala → 후니, zinga.k → 티모 모니터 가림 확인
 
 ### 7. rounds (낮음, 시간이 남을 때만)
 - [ ] 기본안 운영: 1회차 끝나면 리셋 전에 관리자 화면 캡처 (README에 적음)
