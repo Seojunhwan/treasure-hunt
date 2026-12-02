@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sentenceLines } from './game/linebreak.js';
 import { createControls, isDesktop } from './game/controls.js';
 import { createFollowCamera } from './game/camera.js';
 import { buildWorld } from './game/world.js';
@@ -320,7 +321,7 @@ const net = connect({
     if (!list.length) {
       pendingAction = null;
       leaderDialog.hidden = true;
-      noteEl.hidden = true;
+      hideNote();
       setScore(0);
       setMissions(null);
       closeQuiz();
@@ -376,12 +377,18 @@ const noteEl = document.getElementById('note');
 let quiz = null; // { id, deadline, answered }
 let noteTimer = 0;
 
+function hideNote() {
+  noteEl.hidden = true;
+  document.body.style.removeProperty('--note-h');
+}
+
 function note(title, body) {
   noteEl.querySelector('b').textContent = title;
-  noteEl.querySelector('span').textContent = body;
+  noteEl.querySelector('span').textContent = sentenceLines(body);
   noteEl.hidden = false;
+  document.body.style.setProperty('--note-h', `${noteEl.offsetHeight}px`); // the F pill sits above the note
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => { noteEl.hidden = true; }, 4500);
+  noteTimer = setTimeout(hideNote, 4500 + Math.max(0, body.length - 40) * 50); // longer lines stay up longer
 }
 
 function openQuiz(id, question, choices, remainingMs) {
@@ -481,7 +488,7 @@ function interact() {
 function showLeader(name, line) {
   play('click');
   speakerName.textContent = name;
-  speakerLine.textContent = line;
+  speakerLine.textContent = sentenceLines(line);
   leaderDialog.hidden = false;
   closeLeaderButton.focus();
 }
