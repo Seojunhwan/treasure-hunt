@@ -20,7 +20,23 @@ function loadVariant(v) {
 export const variantFor = (id) => VARIANTS[parseInt(id.slice(0, 6), 16) % VARIANTS.length];
 
 // Returns immediately; the model pops in when loaded. root faces -z at rotation 0 (game convention).
-export function createAvatar(variant, { scale = 1 } = {}) {
+// Santa hat, sized for a head about `r` wide. Built with its brim at y = 0.
+function santaHat(r) {
+  const hat = new THREE.Group();
+  const red = new THREE.MeshLambertMaterial({ color: 0xc8243a });
+  const white = new THREE.MeshLambertMaterial({ color: 0xfbf6ee });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 1.2, r * 1.6, 12), red);
+  cone.position.set(0, r * 0.75, 0);
+  cone.rotation.z = -0.35; // the tip flops to one side
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.2, r * 0.24, 6, 16), white);
+  brim.rotation.x = Math.PI / 2;
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 8, 6), white);
+  pom.position.set(r * 0.55, r * 1.5, 0);
+  hat.add(cone, brim, pom);
+  return hat;
+}
+
+export function createAvatar(variant, { scale = 1, hat = false } = {}) {
   const root = new THREE.Group();
   let mixer = null, actions = {}, current = null, onceAction = null, air = null;
   const play = (name) => {
@@ -45,6 +61,20 @@ export function createAvatar(variant, { scale = 1 } = {}) {
       onceAction = null; const c = current; current = null; play(c ?? 'idle');
     });
     play('idle');
+    if (hat) {
+      // ride the head bone so the hat follows the idle bob
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      let head = null;
+      model.traverse((o) => { if (!head && o.isBone && /head/i.test(o.name)) head = o; });
+      const h = santaHat(size.y * 0.19);
+      const anchor = head ?? root;
+      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - size.y * 0.03, (box.min.z + box.max.z) / 2);
+      root.add(h);
+      h.position.copy(root.worldToLocal(top.clone()));
+      if (head) anchor.attach(h);
+    }
   });
   return {
     root,

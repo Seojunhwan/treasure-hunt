@@ -3,6 +3,7 @@ import { load } from './kit.js';
 import { LOUNGE, OFFICE_LAYOUT, OFFICE_SCALE } from '../../../shared/maps/office.js';
 import { addOfficeDecor } from './office-decor.js';
 import { addDeskDetails } from './office-desk-details.js';
+import { addXmasExtras } from './xmas-extras.js';
 import { addFixtures } from './office-fixtures.js';
 import { addLoungeDetails } from './lounge-decor.js';
 
@@ -15,6 +16,7 @@ export async function buildOfficeWorld(scene, mergeStatic) {
     buildArchitecture(office, mergeStatic),
     addOfficeDecor(office, mergeStatic),
     addDeskDetails(office, mergeStatic),
+    addXmasExtras(office, mergeStatic),
     addFixtures(office, mergeStatic),
   ]);
 
