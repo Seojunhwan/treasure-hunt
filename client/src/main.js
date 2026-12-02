@@ -51,7 +51,7 @@ const speakerName = document.querySelector('#leader-name span');
 const speakerLine = document.getElementById('leader-line');
 
 function addLeader(npc) {
-  const avatar = createAvatar(npc.variant, { scale: LEADER_SCALE });
+  const avatar = createAvatar(npc.variant, { scale: LEADER_SCALE, hat: true });
   const label = makeLabel(`${npc.name} · 리더 NPC`);
   label.position.y *= LEADER_SCALE;
   avatar.root.add(label);
