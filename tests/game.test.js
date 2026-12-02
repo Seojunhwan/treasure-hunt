@@ -1,6 +1,9 @@
 import { test, expect } from 'vitest';
 import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION } from '../server/game.js';
 import * as map from '../shared/map.js';
+import { interactionInReach } from '../shared/office-interactions.js';
+import { resolveCollision } from '../shared/collision.js';
+import { PLAYER_RADIUS } from '../shared/constants.js';
 import { MIN_QUESTIONS } from '../shared/constants.js';
 import { validateQuestions } from '../server/questions.js';
 
@@ -461,6 +464,79 @@ test('question bank validation (admin input)', () => {
   expect(validateQuestions([{ q: 'q', choices: ['a', 'b'], answer: 2 }]).error).toMatch(/정답/);
   expect(validateQuestions([{ q: '  공백   정리 ', choices: [' a ', 'b'], answer: 1 }]).list[0]).toMatchObject({ q: '공백 정리', choices: ['a', 'b'] });
   expect(validateQuestions(QS(TREASURE_SPOTS.length + 1)).error).toMatch(/최대/);
+});
+
+// Puts the player on a free spot around the target from which it can be inspected (floor or lounge pit).
+function standAt(player, target) {
+  for (const r of [1.2, 1.7, 2.2]) for (let i = 0; i < 24; i++) for (const y of [0, map.OFFICE_LAYOUT.lounge.bottom.y * map.OFFICE_SCALE]) {
+    const a = (i / 24) * Math.PI * 2;
+    Object.assign(player, { x: target.x + Math.sin(a) * r, y, z: target.z + Math.cos(a) * r });
+    const free = resolveCollision(player.x, player.z, PLAYER_RADIUS, y);
+    if (Math.hypot(free.x - player.x, free.z - player.z) < 1e-6 && interactionInReach(player, target)) return player;
+  }
+  throw new Error('no place to stand near ' + target.id);
+}
+
+test('every object can be inspected from somewhere and has an everyday line', () => {
+  expect(OFFICE_OBJECTS.length).toBeGreaterThanOrEqual(10);
+  expect(new Set(OFFICE_OBJECTS.map(({ id }) => id)).size).toBe(OFFICE_OBJECTS.length);
+  for (const target of OFFICE_OBJECTS) {
+    expect(target.line).toBeTruthy();
+    standAt({}, target);
+  }
+});
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('latte chain: mirror → cups → baekseol.gi → lounge tree → coffee machine pays one ticket', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const a = join(g, { name: 'A' }, T0).player;
+  const b = join(g, { name: 'B' }, T0).player;
+  const obj = (id) => OFFICE_OBJECTS.find((o) => o.id === id);
+  const inspect = (player, id, now = T0 + 1000) => {
+    const target = obj(id) ?? DESK_INTERACTIONS.find((desk) => desk.id === id);
+    if (target.kind) standAt(player, target);
+    else Object.assign(player, { x: target.x, y: 0, z: target.z + target.side * 2.1 });
+    return inspectOffice(g, player, id, now);
+  };
+  const { LATTE_CHAIN, LATTE_DONE } = map;
+  expect(LATTE_CHAIN.map(({ at }) => at)).toEqual(['mirror', 'cups', 'baekseol.gi', 'lounge-tree', 'coffee']);
+  // No overlap with the leader mission or desks that already have a role.
+  for (const { at } of LATTE_CHAIN) {
+    expect([LEADER_MISSION.kind, ...LEADER_MISSION.cards.keys(), 'dion.ho', 'daisy.dani', 'wangmin.j', 'huni.combo', 'teemo.captain']).not.toContain(at);
+  }
+  expect(inspect(a, 'lounge-mirror').result).toBe('invalid');
+  start(g, T0);
+
+  // Out of order: everyday lines, no progress.
+  expect(inspect(a, 'coffee-machine')).toMatchObject({ result: 'look', text: obj('coffee-machine').line });
+  expect(inspect(a, 'cup-return-1').text).toBe(obj('cup-return-1').line);
+  const desk = inspect(a, 'baekseol.gi');
+  expect(desk.text).toBe(DESK_INTERACTIONS.find((d) => d.id === 'baekseol.gi').line);
+
+  expect(inspect(a, 'lounge-mirror')).toMatchObject({ result: 'look', title: '거울 · 라떼 재료 0/3', text: LATTE_CHAIN[0].text });
+  expect(inspect(a, 'lounge-tree').text).toBe(obj('lounge-tree').line); // skipping ahead does nothing
+  expect(inspect(a, 'cup-return-2')).toMatchObject({ title: '컵 반납대 · 라떼 재료 1/3', text: LATTE_CHAIN[1].text }); // either return counter
+  expect(inspect(a, 'cup-return-1').text).toBe(LATTE_CHAIN[1].text); // passed: current hint again
+  expect(inspect(a, 'lounge-mirror').text).toBe(LATTE_CHAIN[1].text);
+  expect(inspect(a, 'baekseol.gi')).toMatchObject({ title: 'baekseol.gi의 자리 · 라떼 재료 2/3', text: LATTE_CHAIN[2].text });
+  expect(inspect(b, 'baekseol.gi').text).toBe(desk.text); // other players are on their own chain
+
+  const back = join(g, { token: a.token }, T0 + 2000).player; // reconnecting keeps the chain
+  expect(inspect(back, 'coffee-machine').text).toBe(obj('coffee-machine').line);
+  expect(inspect(back, 'lounge-tree')).toMatchObject({ title: '라운지 트리 · 라떼 재료 3/3', text: LATTE_CHAIN[3].text });
+  expect(a.score).toBe(0);
+  expect(inspect(a, 'coffee-machine')).toMatchObject({ result: 'reward', title: '커피머신 · 라떼 재료 3/3', text: LATTE_CHAIN[4].text, score: 1 });
+  expect(inspect(a, 'coffee-machine')).toMatchObject({ result: 'look', text: LATTE_DONE });
+  expect(inspect(a, 'lounge-mirror').text).toBe(obj('lounge-mirror').line);
+  expect(inspect(a, 'baekseol.gi').text).toBe(desk.text);
+  expect(a.score).toBe(1);
+
+  // Objects stay out of daisy's desk count.
+  expect(inspect(b, 'daisy.dani').text).toContain(`(2/${DESK_INTERACTIONS.length})`);
+  expect(inspect(a, 'coffee-machine', g.endsAt).result).toBe('invalid');
+  reset(g);
+  start(g, T0 + 5000);
+  expect(inspect(a, 'coffee-machine', T0 + 6000).text).toBe(obj('coffee-machine').line);
+  expect(inspect(a, 'lounge-mirror', T0 + 6000).text).toBe(LATTE_CHAIN[0].text);
 });
 
 test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission: three desk cards, then any object of that kind pays one ticket', () => {
