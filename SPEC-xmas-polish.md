@@ -29,7 +29,7 @@ Status: approved (2026-12-01, 질문 답변 반영)
 - **리더.** zinga.k(입구 NPC, 대화만)와 cdragon.cd(본인 책상 뒤, 첫 대화에 개인 응모권 1장). 징가(zinga.k)·에디(eddy.growth)·스캇(scott.an) 책상은 `office-seats.js`에 있고 살펴보면 관찰 문구만 나온다.
 - **책상 판정.** 서버 `inspectOffice`가 거리·진행도를 보고, 응모권은 참가자별 `exploration.rewards`로 한 번만 준다. 쪽지 좌표는 서버가 회차 시작 때 보낸다(클라이언트 번들 고정값이 아님).
 - **응모권.** 공유 20장 + 개인 4장(1인), 전체 `20 + 4 × 참가자 수`.
-- **왕민 자리.** 좌석 표 5번째 줄(입구 쪽에서 세 번째 줄)의 오른쪽 첫 자리가 `null`(빈 자리)이다. 이 자리의 옆이 teemo.captain, 입구 쪽 앞이 zinga.k, 안쪽 뒤가 silver.hs라서 설명과 맞는다.
+- **왕민 자리.** 좌석 표 5번째 줄(`OFFICE_SEAT_ROWS[4]`)의 오른쪽 첫 자리가 `null`(빈 자리)이다. 이 자리의 옆이 teemo.captain, 입구 쪽 앞이 zinga.k, 안쪽 뒤가 silver.hs라서 설명과 맞는다.
 
 ## New Behavior
 
