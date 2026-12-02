@@ -288,9 +288,9 @@ export const PICKUP_TREASURE_SPOTS = [
 ];
 
 export const DESK_INTERACTIONS = deskPositions.map(({ x, z, side, seatRow, seatColumn }, index) => {
-  const [name, line] = OFFICE_SEAT_ROWS[seatRow]?.[seatColumn] ?? [];
+  const [name, line, title] = OFFICE_SEAT_ROWS[seatRow]?.[seatColumn] ?? [];
   return {
-    id: name ?? `desk-${index + 1}`, name, line, seatRow, seatColumn,
+    id: name ?? `desk-${index + 1}`, name, line, title, seatRow, seatColumn,
     ...scaledPoint({ x, z: z + side * 0.18 }),
     y: (DESK.h + 0.33) * OFFICE_SCALE,
     side,

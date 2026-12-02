@@ -32,7 +32,7 @@ const deskProps = [
       ['plantSmall2', 'laptop', 'lampSquareTable', 'bear'],
     ],
     right: [
-      ['speakerSmall', 'plantSmall3', 'books'],
+      ['cardboardBoxClosed', 'plantSmall3', 'books'], // wangmin.j: 테이프 붙인 이삿짐 상자
       ['laptop', 'radio', 'plantSmall1'],
     ],
   },
@@ -59,6 +59,7 @@ const propScale = {
   speakerSmall: 1,
   bear: 0.72,
   radio: 1.1,
+  cardboardBoxClosed: 1.7,
 };
 
 export function createDeskHighlight(scene, furniture) {

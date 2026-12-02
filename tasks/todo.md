@@ -24,11 +24,11 @@
 - [x] 보물찾기.md·SPEC.md 응모권 표 갱신 (개인 5장)
 
 ### 3. easter-egg-wangmin — `feature/easter-egg-wangmin`
-- [ ] 빈 자리에 wangmin.j, 이름표 `wangmin.j · 명예 클랜원`, 이삿짐 상자 + 트로피/카드
-- [ ] 살펴볼 때마다 문구 1→4, 이후 5번 반복 (응모권 없음, 서버 테스트)
-- [ ] 닉네임 `wangmin.j`가 살펴보면 환영 문구 먼저
-- [ ] silver.hs·zinga.k 이웃 문구 (teemo.captain은 desk-quirks의 잎 문구로 합침)
-- [ ] 좌석 수 56 유지 (테스트)
+- [x] 빈 자리에 wangmin.j, 이름표 `wangmin.j · 명예 클랜원`, 이삿짐 상자 + 명예 회원증 카드
+- [x] 살펴볼 때마다 문구 1→4, 이후 5번 반복 (응모권 없음, 서버 테스트)
+- [x] 닉네임 `wangmin.j`가 살펴보면 환영 문구 먼저
+- [x] silver.hs·zinga.k 이웃 문구 (teemo.captain은 desk-quirks의 잎 문구로 합침)
+- [x] 좌석 수 56 유지 (테스트)
 - [ ] 문구를 왕민과 가까운 동료 한 명이 미리 읽음 (사용자)
 
 ### 4. object-interactions — `feature/object-interactions`

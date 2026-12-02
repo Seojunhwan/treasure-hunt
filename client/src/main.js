@@ -13,7 +13,7 @@ import { unlockAudio, play, startAmbient, isMuted, setMuted } from './game/audio
 import { createFx, createTrail } from './game/fx.js';
 import { createProps } from './game/physics.js';
 import { createDeskHighlight } from './game/office-desk-details.js';
-import { createLeaderCards } from './game/leader-cards.js';
+import { createLeaderCards, addMemberCard } from './game/leader-cards.js';
 import { connect } from './net.js';
 import { showBanner, goFullscreen } from './install.js';
 import { mmss } from './format.js';
@@ -71,7 +71,8 @@ if (noteHunt) {
     if (!desk.name) continue;
     const monitor = monitors.find(({ x, z }) => x === desk.x && Math.abs(z - desk.z) < 0.9);
     if (!monitor) continue;
-    scene.add(makeDeskNameplate(desk.name, monitor, desk.side));
+    scene.add(makeDeskNameplate(desk.title ? `${desk.name} · ${desk.title}` : desk.name, monitor, desk.side));
+    if (desk.title) addMemberCard(scene, desk, map.FURNITURE);
   }
 }
 
