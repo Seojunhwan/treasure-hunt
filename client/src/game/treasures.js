@@ -10,7 +10,7 @@ const PAPER_GEOMETRY = new THREE.BoxGeometry(0.24, 0.004, PAPER_HALF_DEPTH);
 const PAPER_UNDER = new THREE.MeshLambertMaterial({ color: 0xdfcfaf });
 const PAPER_TOP = new THREE.MeshLambertMaterial({ color: 0xf5e5c5 });
 
-function addFoldedNote(group) {
+export function addFoldedNote(group) {
   const bottom = new THREE.Mesh(PAPER_GEOMETRY, PAPER_UNDER);
   bottom.position.y = 0.004;
   const hinge = new THREE.Group();
