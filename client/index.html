@@ -149,6 +149,13 @@
       background: var(--pine); box-shadow: inset 0 -3px #13271e, 0 4px 12px #0005; animation: none; }
     #pickup.talk::before { display: none; }
     #pickup.talk kbd { position: static; transform: none; margin-left: 6px; }
+    /* PC: a small "F 살펴보기" pill just above the dialog line, under the player's feet */
+    body.desktop #pickup, body.desktop #pickup.talk { left: 50%; right: auto; bottom: 62px; transform: translateX(-50%); width: auto; height: 34px;
+      display: flex; flex-direction: row-reverse; align-items: center; gap: 7px; padding: 0 13px 0 6px; border-radius: 17px; font-size: 16px;
+      color: var(--paper); background: rgba(16,26,22,.8); box-shadow: 0 3px 10px #0006; animation: none; }
+    body.desktop #pickup::before { display: none; }
+    body.desktop #pickup kbd { position: static; transform: none; margin: 0; }
+    body.desktop #pickup:active { transform: translateX(-50%) scale(.95); }
     .leader-card { position: fixed; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
       box-sizing: border-box; width: min(550px, calc(100% - var(--left) - var(--right))); display: grid; grid-template-columns: 1fr auto;
       align-items: center; gap: 4px 14px; padding: 14px 17px; }
