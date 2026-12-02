@@ -3,20 +3,21 @@ import { PLAYER_RADIUS } from '../../../shared/constants.js';
 import { createAvatar, variantFor } from './avatar.js';
 import { createTrail } from './fx.js';
 
-function makeLabelTexture(text, nameplate) {
+function makeLabelTexture(text, nameplate, wide = 1) {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
+  const W = 256 * wide;
+  c.width = W; c.height = 64;
   const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; // without it the cream text was read as linear: far too bright
   const font = nameplate ? '48px Jua' : '36px Jua';
   const draw = () => {
-    g.clearRect(0, 0, 256, 64);
+    g.clearRect(0, 0, W, 64);
     g.font = `${font}, system-ui, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (nameplate) {
       g.beginPath();
-      g.roundRect(12, 3, 232, 58, 12);
+      g.roundRect(12, 3, W - 24, 58, 12);
       g.fillStyle = '#f8ce52';
       g.fill();
       g.lineWidth = 3;
@@ -24,10 +25,10 @@ function makeLabelTexture(text, nameplate) {
       g.stroke();
       g.fillStyle = '#302205';
     } else {
-      g.lineWidth = 7; g.strokeStyle = 'rgba(20,14,10,.75)'; g.strokeText(text, 128, 34, 244);
+      g.lineWidth = 7; g.strokeStyle = 'rgba(20,14,10,.75)'; g.strokeText(text, W / 2, 34, W - 12);
       g.fillStyle = '#fbf3e2';
     }
-    g.fillText(text, 128, 34, nameplate ? 218 : 244);
+    g.fillText(text, W / 2, 34, W - (nameplate ? 38 : 12));
     tex.needsUpdate = true;
   };
   draw();
@@ -51,12 +52,14 @@ const nameplateFace = new THREE.PlaneGeometry(1.44, 0.36);
 const nameplateEdge = new THREE.MeshLambertMaterial({ color: 0xb88b2b });
 
 export function makeDeskNameplate(name, monitor, side) {
+  const wide = name.length > 13 ? 1.9 : 1; // "wangmin.j · 명예 클랜원" needs a longer plate
   const plate = new THREE.Group();
   const front = new THREE.Mesh(nameplateFace, new THREE.MeshBasicMaterial({
-    map: makeLabelTexture(name, true), alphaTest: 0.45, color: new THREE.Color(0.85, 0.85, 0.85),
+    map: makeLabelTexture(name, true, wide), alphaTest: 0.45, color: new THREE.Color(0.85, 0.85, 0.85),
   }));
   front.position.z = nameplateThickness / 2 + 0.001;
   plate.add(new THREE.Mesh(nameplateBody, nameplateEdge), front);
+  plate.scale.x = wide;
   plate.rotation.y = side < 0 ? Math.PI : 0;
   // The Kenney screen tilts, so its top edge sits off the footprint center.
   plate.position.set(monitor.x, monitor.y + monitor.h + 0.15, monitor.z + side * monitor.d * 0.22);

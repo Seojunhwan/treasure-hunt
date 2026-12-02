@@ -181,6 +181,17 @@ function addPoint(player, now) {
   player.scoredAt = now;
 }
 
+// 순서대로 한 번씩, 마지막 줄은 반복. 응모권 없음. 톤: 자리를 비워 둔 게 아니라 지켜 두고 있다.
+const WANGMIN = 'wangmin.j';
+const wangminLines = [
+  "모니터에 포스트잇이 붙어 있다. '굿딜에서 메인 퀘스트 진행 중. 귓속말은 언제든 환영.'",
+  "상자에 매직으로 적혀 있다. '깨지기 쉬움: 채널클랜 추억. 버리지 마시오.'",
+  "서랍 안에 카드가 있다. '채널클랜 명예 회원증 — 유효기간: 무제한. 송년회 초대 자동 갱신.'",
+  '의자가 아직 따뜻하다. …아니, 히터 바람이다.',
+  '자리는 그대로 남겨 뒀다. 언제 놀러 와도 앉을 수 있게.',
+];
+const wangminWelcome = '어서 와요, 명예 클랜원! 자리 그대로 지켜 뒀어요.';
+
 const dionSearch = [
   '화분 받침 옆에 작은 화살표가 그려져 있다. 서랍을 가리키는 것 같다.',
   '첫 번째 서랍엔 충전 케이블뿐이다. 서랍 안쪽에 종이 귀퉁이가 보인다.',
@@ -193,7 +204,7 @@ export function inspectOffice(state, player, id, now) {
   const target = officeTargets.get(id);
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
-  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, cards: new Set() };
+  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set() };
   const title = target === CDRAGON || target.kind ? target.name : target.name ? `${target.name}의 자리` : '업무석';
   const look = (text) => ({ result: 'look', title, text });
   const reward = (text, key = id) => {
@@ -224,7 +235,8 @@ export function inspectOffice(state, player, id, now) {
   if (progress.rewards.has(id)) return { result: 'look', title, text: '여기서 찾은 보물은 이미 챙겼다.', score: player.score };
   if (cards.has(id)) {
     progress.cards.add(id);
-    return look(`책상 위에 글자 카드가 세워져 있다. 카드에는 큼직하게 「${cards.get(id)}」. (리더 카드 ${progress.cards.size}/${cards.size})`);
+    const card = `책상 위 글자 카드에는 큼직하게 「${cards.get(id)}」. (리더 카드 ${progress.cards.size}/${cards.size})`;
+    return look(target.line ? `${target.line} ${card}` : card);
   }
 
   switch (id) {
@@ -234,6 +246,10 @@ export function inspectOffice(state, player, id, now) {
       return allDesksSeen
         ? reward('데이지가 사무실 한 바퀴를 다 돈 사람을 위해 쪽지를 남겨 뒀다.')
         : look(`메모가 있다. “사무실의 모든 자리를 둘러보고 다시 와요.” (${progress.desks.size}/${DESK_INTERACTIONS.length})`);
+    case WANGMIN: {
+      const lines = player.name === WANGMIN ? [wangminWelcome, ...wangminLines] : wangminLines;
+      return look(lines[Math.min(progress.wangminVisits++, lines.length - 1)]);
+    }
     case 'dion.ho': {
       const text = dionSearch[progress.dionVisits++];
       return progress.dionVisits === dionSearch.length ? reward(text) : look(text);
