@@ -17,6 +17,10 @@
 
 **cdragon.cd**는 본인 책상 뒤에 통로를 바라보고 서 있다. 게임 중 처음 말을 건 참가자에게 개인 응모권 1장을 준다. 위치는 `shared/maps/office.js`에서 좌석 배정에 맞춰 계산한다.
 
+## 살펴볼 수 있는 사물
+
+책상 말고도 정수기와 냉장고 두 대를 살펴볼 수 있다. 위치와 평소 문구는 `shared/maps/office-objects.js`에 있다. 리더 미션의 글자 카드(zinga.k·eddy.growth·scott.an 책상)와 정답 사물은 서버의 `LEADER_MISSION`(`server/game.js`)에서 정하고, 글자는 출발한 뒤 서버가 보내 책상 위에 그린다.
+
 ## 배치 바꾸기
 
 - `shared/map.js`는 기본 게임 맵으로 `shared/maps/office.js`를 사용한다.

@@ -13,6 +13,7 @@ import { unlockAudio, play, startAmbient, isMuted, setMuted } from './game/audio
 import { createFx, createTrail } from './game/fx.js';
 import { createProps } from './game/physics.js';
 import { createDeskHighlight } from './game/office-desk-details.js';
+import { createLeaderCards } from './game/leader-cards.js';
 import { connect } from './net.js';
 import { showBanner, goFullscreen } from './install.js';
 import { mmss } from './format.js';
@@ -21,8 +22,8 @@ import { resolveCollision, resolvePlayerCollision, clampToCircle, verticalStep, 
 import { interactionInReach } from '../../shared/office-interactions.js';
 import * as map from '../../shared/map.js';
 
-const { SPAWN, INTERIORS, MAP_THEME, CDRAGON, DESK_INTERACTIONS = [] } = map;
-const officeTargets = CDRAGON ? [...DESK_INTERACTIONS, CDRAGON] : DESK_INTERACTIONS;
+const { SPAWN, INTERIORS, MAP_THEME, CDRAGON, DESK_INTERACTIONS = [], OFFICE_OBJECTS = [] } = map;
+const officeTargets = [...DESK_INTERACTIONS, ...(CDRAGON ? [CDRAGON] : []), ...OFFICE_OBJECTS];
 const officeLobby = MAP_THEME === 'office';
 const personalGifts = !!map.PICKUP_TREASURE_SPOTS;
 const noteHunt = map.PICKUP_TREASURE_SPOTS?.some(({ kind }) => kind === 'note') ?? false;
@@ -38,7 +39,9 @@ buildWorld(scene); // async: furniture pops in as it loads
 const LEADER_SCALE = 1.5;
 const leader = {
   name: 'zinga.k',
-  line: noteHunt ? '라운지에 쪽지를 숨겨 뒀어요. 식탁 위부터 살펴봐요.' : '가운데 복도에서 공기청정기 옆 책상을 살펴봐요.',
+  line: noteHunt
+    ? '라운지에 쪽지를 숨겨 뒀어요. 식탁 위부터 살펴봐요. 그리고 제 자리, eddy.growth, scott.an 자리에 글자를 하나씩 숨겨 뒀어요. 맞춰 보면 갈 곳이 보일 거예요.'
+    : '가운데 복도에서 공기청정기 옆 책상을 살펴봐요.',
   variant: 'male-f',
   x: SPAWN.x + 0.9, z: SPAWN.z - 2.7, reach: 3.2,
 };
@@ -61,6 +64,7 @@ function addLeader(npc) {
 const leaderAvatar = MAP_THEME === 'office' ? addLeader(leader) : null;
 const cdragonAvatar = noteHunt && CDRAGON ? addLeader(CDRAGON) : null;
 const deskHighlight = noteHunt ? createDeskHighlight(scene, map.FURNITURE) : null;
+const leaderCards = noteHunt ? createLeaderCards(scene, DESK_INTERACTIONS, map.FURNITURE) : null;
 if (noteHunt) {
   const monitors = map.FURNITURE.filter(({ name }) => name === 'computerScreen');
   for (const desk of DESK_INTERACTIONS) {
@@ -245,7 +249,9 @@ renderer.setAnimationLoop((now) => {
     (near.kind !== 'note' || noteOnScreen(near));
   const officeTarget = canPick ? null : officeTargetInView(pos);
   const officeLeader = officeTarget === CDRAGON ? officeTarget : null;
-  nearbyLeader = noteHunt && canPick ? null : officeLeader ?? (leaderInReach() ? leader : null);
+  // zinga.k stands near the water dispenser: when both are in reach, the one nearer the player wins
+  const talkable = leaderInReach() && !(officeTarget && Math.hypot(pos.x - officeTarget.x, pos.z - officeTarget.z) < Math.hypot(pos.x - leader.x, pos.z - leader.z)) ? leader : null;
+  nearbyLeader = noteHunt && canPick ? null : officeLeader ?? talkable;
   nearbyDesk = nearbyLeader ? null : officeTarget;
   nearId = canPick ? near.id : null;
   const label = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
@@ -304,6 +310,7 @@ const net = connect({
     hudTimer.textContent = mmss(state.remainingMs);
     hudTimer.parentElement.parentElement.classList.toggle('urgent', state.phase === 'playing' && state.remainingMs <= 60_000);
     others.sync(state.players, me?.id);
+    leaderCards?.set(state.cards);
     treasures.setFound(state.found);
   },
   onCorrect: ({ x, z }) => { player.position.x = x; player.position.z = z; },
