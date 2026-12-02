@@ -592,3 +592,30 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission object: every object with that
   stand(players[0], OFFICE_OBJECTS.find(({ kind }) => kind === 'water'));
   expect(inspectOffice(g, players[0], 'water-dispenser', T0 + 40).result).toBe('look');
 });
+
+test('desk quirks: raiz.kim chair sits mid-aisle with room to pass; leaf desks talk about the leaf only', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const a = join(g, { name: 'A' }, T0).player;
+  start(g, T0);
+  const chair = map.OFFICE_LAYOUT.furniture.find((item) => item.pushed);
+  const desk = DESK_INTERACTIONS.find(({ id }) => id === 'raiz.kim');
+  expect(chair.x * map.OFFICE_SCALE).toBeCloseTo(desk.x);
+  const deskTop = map.OFFICE_LAYOUT.furniture.find((item) => item.name === 'desk' && item.x === chair.x && Math.abs(item.z - chair.z) < 4.5);
+  expect(Math.abs(chair.z - deskTop.z)).toBeCloseTo(3.9);
+  // walkable on both sides of the chair
+  for (const side of [-1, 1]) {
+    const x = (chair.x + side * (chair.w / 2 + 0.05)) * map.OFFICE_SCALE + side * (PLAYER_RADIUS + 0.1), z = chair.z * map.OFFICE_SCALE;
+    expect(resolveCollision(x, z, PLAYER_RADIUS, 0)).toMatchObject({ x, z });
+  }
+  const target = OFFICE_OBJECTS.find(({ id }) => id === 'raiz-chair');
+  const res = inspectOffice(g, standAt(a, target), target.id, T0 + 1000);
+  expect(res).toMatchObject({ result: 'look', text: target.line });
+  expect(a.score).toBe(0);
+
+  expect(map.LEAF_SCREENS.map(({ name, dir }) => [name, dir])).toEqual([['huni.combo', 1], ['teemo.captain', -1]]);
+  for (const id of ['huni.combo', 'teemo.captain']) {
+    const { line } = DESK_INTERACTIONS.find((d) => d.id === id);
+    expect(line).toContain(id === 'huni.combo' ? '커다란 잎' : '광합성 담당');
+    expect(line).not.toMatch(/yves|xia|zinga|가린|막/);
+  }
+});

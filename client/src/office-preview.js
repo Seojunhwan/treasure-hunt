@@ -4,7 +4,7 @@ import { createAvatar } from './game/avatar.js';
 import { mergeStatic } from './game/world.js';
 import { buildOfficeWorld } from './game/office-world.js';
 import { createAtmosphere } from './game/atmosphere.js';
-import { FLOOR, LOUNGE, LOUNGE_PASSAGE, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, TREASURE_SPOTS } from '../../shared/maps/office.js';
+import { FLOOR, LOUNGE, LOUNGE_PASSAGE, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, TREASURE_SPOTS, DESK_INTERACTIONS } from '../../shared/maps/office.js';
 
 const params = new URLSearchParams(location.search);
 const officePoint = (x, y, z) => new THREE.Vector3(x * OFFICE_SCALE, y * OFFICE_SCALE, z * OFFICE_SCALE);
@@ -95,6 +95,15 @@ views.forEach((button) => button.onclick = () => {
   } else if (zone === 'window') {
     // inside the north-west glass corner, looking out and down at the town
     destination = { target: officePoint(-24, -6, -34), pos: officePoint(-12, 2.1, -16) };
+  } else if (zone.startsWith('leaf-')) {
+    // Eye of someone seated at `from`, looking at the monitor the leaf screen hides.
+    const [from, to] = { 'leaf-teemo': ['zinga.k', 'teemo.captain'], 'leaf-huni': ['yves.xmas', 'huni.combo'], 'leaf-huni-xia': ['xia.lala', 'huni.combo'] }[zone];
+    const seat = (id) => DESK_INTERACTIONS.find((desk) => desk.id === id);
+    const a = seat(from), b = seat(to);
+    destination = {
+      target: officePoint(b.x / OFFICE_SCALE, 1.05, b.z / OFFICE_SCALE - b.side * 0.47),
+      pos: officePoint(a.x / OFFICE_SCALE, 1.3, a.z / OFFICE_SCALE + a.side * 0.9),
+    };
   } else if (zone === 'desks') {
     destination = {
       target: officePoint(3, 0.7, frontRowZ),
