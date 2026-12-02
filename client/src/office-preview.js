@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createAvatar } from './game/avatar.js';
 import { mergeStatic } from './game/world.js';
 import { buildOfficeWorld } from './game/office-world.js';
+import { createAtmosphere } from './game/atmosphere.js';
 import { FLOOR, LOUNGE, LOUNGE_PASSAGE, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, TREASURE_SPOTS } from '../../shared/maps/office.js';
 
 const params = new URLSearchParams(location.search);
@@ -16,7 +17,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe3e9ea);
+const atmosphere = createAtmosphere(scene);
+scene.fog = null; // the overview camera sits far above; fog would hide the floor plan
 const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 1, 600);
 const overviewNorth = FLOOR.z - FLOOR.d / 2;
 const overviewSouth = LOUNGE.z + LOUNGE.d / 2;
@@ -90,6 +92,9 @@ views.forEach((button) => button.onclick = () => {
       target: new THREE.Vector3(entry.x, 0, entry.z),
       pos: new THREE.Vector3(entry.x - 4, 24, entry.z + 9),
     };
+  } else if (zone === 'window') {
+    // inside the north-west glass corner, looking out and down at the town
+    destination = { target: officePoint(-24, -6, -34), pos: officePoint(-12, 2.1, -16) };
   } else if (zone === 'desks') {
     destination = {
       target: officePoint(3, 0.7, frontRowZ),
@@ -117,6 +122,7 @@ addEventListener('resize', () => {
 let previousFrame = performance.now();
 renderer.setAnimationLoop((now) => {
   avatar.update(Math.min((now - previousFrame) / 1000, 0.1));
+  atmosphere.update(Math.min((now - previousFrame) / 1000, 0.1), camera);
   previousFrame = now;
   if (destination) {
     camera.position.lerp(destination.pos, 0.065); controls.target.lerp(destination.target, 0.065);

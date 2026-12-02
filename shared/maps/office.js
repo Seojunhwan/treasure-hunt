@@ -98,11 +98,12 @@ function wallAlongZ(x, from, to) {
   return { x, z: (from + to) / 2, w: wallThickness, d: to - from, h: 2.6 };
 }
 
+// glass: waist wall + full-height glass outside view. Collision stays the same solid box.
 const officeWalls = [
-  wallAlongX(-22, -officeFloor.w / 2, officeFloor.w / 2),
+  { ...wallAlongX(-22, -officeFloor.w / 2, officeFloor.w / 2), glass: true },
   wallAlongX(southEdge, -officeFloor.w / 2, passageLeft),
   wallAlongX(southEdge, passageRight, officeFloor.w / 2),
-  wallAlongZ(leftEdge, -22, southEdge),
+  { ...wallAlongZ(leftEdge, -22, southEdge), glass: true },
   wallAlongZ(rightEdge, -22, restroomStart),
   wallAlongZ(rightEdge, restroomEnd, southEdge),
 ];
@@ -177,9 +178,25 @@ const loungeWalls = [
   wallAlongX(loungeNorth, passageRight, loungeEast),
   wallAlongX(loungeSouth, loungeWest, loungeEast),
   wallAlongZ(loungeWest, loungeNorth, loungeSouth),
-  wallAlongZ(loungeEast, loungeNorth, loungeSouth),
+  { ...wallAlongZ(loungeEast, loungeNorth, loungeSouth), glass: true },
 ];
 const lounge = buildLoungeLayout(loungeFloor);
+
+// Christmas decorations: holiday-kit models, never solid, kept clear of note spots (map test).
+const xmasItem = (name, x, z, w, d, h, q = 0, y = 0) => ({ name, pack: 'holiday-kit', x, z, w, d, h, q, y, solid: false });
+const officeXmas = [
+  xmasItem('tree-decorated', 16.0, 21.2, 1.4, 1.4, 2.45), // by the entrance
+  xmasItem('present-a-cube', 15.15, 21.55, 0.42, 0.42, 0.42, 0.3),
+  xmasItem('present-b-rectangle', 16.25, 20.25, 0.55, 0.35, 0.32, 1.2),
+  ...deskRows.map((z) => xmasItem('tree-decorated', 6.75, z, 0.7, 0.7, 1.15)), // desk-row ends on the corridor side
+  xmasItem('wreath-decorated', 6.9, southEdge - 0.25, 0.7, 0.2, 0.7, 2, 1.45),
+  xmasItem('wreath-decorated', 14.2, southEdge - 0.25, 0.7, 0.2, 0.7, 2, 1.45),
+  ...[-15.5, -12.5, -9.5, -6.5, -3.5, -0.5, 2.5, 5.5].map((x) =>
+    xmasItem('lights-colored', x, southEdge - 0.2, 2.9, 0.12, 0.3, 2, 2.15)),
+  ...[-14.6, -13.7, -12.8].map((x, i) =>
+    xmasItem(i % 2 ? 'sock-green-cane' : 'sock-red-cane', x, southEdge - 0.22, 0.32, 0.14, 0.46, 2, 1.35)),
+];
+export const XMAS_DECOR = [...officeXmas, ...lounge.xmas];
 
 // The renderer builds from the layout as authored and scales the office group once.
 // Exports below are in game coordinates, including positions used for NPCs and collision.
@@ -191,7 +208,7 @@ export const OFFICE_LAYOUT = {
   passage,
   doors: officeDoors,
   walls: [...officeWalls, ...passageWalls, ...loungeWalls],
-  furniture: [...officeFurniture, ...lounge.furniture],
+  furniture: [...officeFurniture, ...lounge.furniture, ...officeXmas],
   deskSections,
   deskPartitions: [...deskPartitions, ...leftDeskPanels],
   floorProps,
