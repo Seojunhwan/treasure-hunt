@@ -322,6 +322,7 @@ const net = connect({
       leaderDialog.hidden = true;
       noteEl.hidden = true;
       setScore(0);
+      setMissions(null);
       closeQuiz();
     }
   },
@@ -342,6 +343,22 @@ let nearId = null, toastTimer = 0;
 let pendingAction = null, nearbyDesk = null, nearbyLeader = null;
 let vy = 0, grounded = true, jumpAsked = false; // vertical motion of my player
 const setScore = (n) => { scoreEl.querySelector('b').textContent = noteHunt ? `${n}장` : n; };
+// Personal missions come with every inspect/pickup answer; null means a fresh round (all hidden).
+const missionsEl = document.getElementById('missions');
+function setMissions(list) {
+  if (!noteHunt) return;
+  const items = list ?? Array.from({ length: 6 }, () => ({ open: false, done: false }));
+  missionsEl.querySelector('summary b').textContent = `${items.filter((m) => m.done).length}/${items.length}`;
+  missionsEl.querySelector('ol').replaceChildren(...items.map((m) => {
+    const li = document.createElement('li');
+    li.className = m.done ? 'done' : m.open ? '' : m.hint ? 'closed hint' : 'closed';
+    li.textContent = m.done ? `✓ ${m.name}` : m.open ? m.name : '???';
+    if (m.open && m.progress) li.append(Object.assign(document.createElement('small'), { textContent: m.progress }));
+    if (!m.open && m.hint) li.append(Object.assign(document.createElement('small'), { textContent: m.hint }));
+    return li;
+  }));
+}
+setMissions(null);
 function toast(text, tone = '') {
   toastEl.textContent = text;
   toastEl.className = tone;
@@ -483,6 +500,7 @@ function requestNearbyAction(event, id, onResult) {
   net.socket.timeout(3000).emit(event, { id, x, y, z }, (err, res) => {
     if (pendingAction !== request) return;
     pendingAction = null;
+    if (!err && res.missions) setMissions(res.missions);
     if (err) toast('연결을 확인하고 다시 눌러 주세요');
     else if (res.result === 'far') toast('조금 더 가까이 가세요');
     else onResult(res);
@@ -603,6 +621,8 @@ function enter(res) {
   restorePlayer(res);
   if (!myAvatar) { myAvatar = createAvatar(variantFor(res.id)); player.add(myAvatar.root); }
   scoreEl.hidden = false;
+  missionsEl.hidden = !noteHunt;
+  setMissions(res.missions);
   player.visible = true;
   joinForm.hidden = true;
   document.body.classList.remove('lobby');
