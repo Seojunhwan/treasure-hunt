@@ -23,8 +23,9 @@ export async function buildOfficeWorld(scene, mergeStatic) {
 
 async function buildArchitecture(scene, mergeStatic) {
   const { floor: mainFloor, corridor, floorExtensions, passage, doors, walls: wallLayout, furniture } = OFFICE_LAYOUT;
-  scene.add(new THREE.HemisphereLight(0xfff7e8, 0x879594, 1.65));
-  const sun = new THREE.DirectionalLight(0xfff4dd, 1.35);
+  // Evening ceiling light: a little dimmer and warmer so the room sits with the night outside.
+  scene.add(new THREE.HemisphereLight(0xffeed6, 0x6f7a86, 1.4));
+  const sun = new THREE.DirectionalLight(0xffe8c8, 1.0);
   sun.position.set(-16, 35, 24);
   scene.add(sun);
 
@@ -35,6 +36,9 @@ async function buildArchitecture(scene, mergeStatic) {
   const yellow = material(0xe6bd37);
   const glass = new THREE.MeshLambertMaterial({
     color: 0xabc9c5, transparent: true, opacity: 0.58, depthWrite: false,
+  });
+  const windowGlass = new THREE.MeshBasicMaterial({
+    color: 0x9fc3d6, transparent: true, opacity: 0.12, depthWrite: false,
   });
 
   function block({ x, z, w, d, h }, material, y = h / 2, parent = statics) {
@@ -61,8 +65,25 @@ async function buildArchitecture(scene, mergeStatic) {
   floor({ ...corridor, x: corridor.x - corridor.w / 2, w: 0.10 }, 0xe6bd37, 0.016);
 
   for (const wall of wallLayout) {
-    block(wall, walls);
+    if (wall.glass) glassWall(wall);
+    else block(wall, walls);
     block({ ...wall, w: wall.w + 0.02, d: wall.d + 0.02, h: 0.09 }, trim);
+  }
+
+  // Waist wall, glass and mullions in the same footprint as the solid wall it replaces.
+  function glassWall(wall) {
+    const sill = 0.9;
+    const alongX = wall.w > wall.d;
+    const length = alongX ? wall.w : wall.d;
+    block({ ...wall, h: sill }, walls);
+    block({ ...wall, h: 0.1 }, trim, wall.h - 0.05);
+    block({ ...wall, h: 0.05, w: wall.w + 0.04, d: wall.d + 0.04 }, trim, sill);
+    block({ ...wall, ...(alongX ? { d: 0.04 } : { w: 0.04 }), h: wall.h - sill - 0.1 }, windowGlass, sill + (wall.h - sill - 0.1) / 2, scene);
+    const bays = Math.round(length / 1.7);
+    for (let i = 0; i <= bays; i++) {
+      const offset = -length / 2 + i * length / bays;
+      block({ x: wall.x + (alongX ? offset : 0), z: wall.z + (alongX ? 0 : offset), w: alongX ? 0.07 : wall.w, d: alongX ? wall.d : 0.07, h: wall.h - sill }, trim, sill + (wall.h - sill) / 2);
+    }
   }
   addPassageLights(statics, passage);
 

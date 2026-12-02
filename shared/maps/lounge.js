@@ -102,11 +102,32 @@ export function buildLoungeLayout(floor) {
   ].flatMap(({ x, row }) => row.map(({ name, w, d, h, y }, index) => ({
     ...object(name, x, 15.5 + index * 4.5, w, d, h, index % 4, y), pack: 'nature-kit',
   })));
+  // The lounge's big tree stands in the middle of the sunken seating area with candy canes on it.
+  const xmasTree = { ...object('tree-decorated', 0, 25, 2.4, 2.4, 3.6, 0, bottom.y, false), pack: 'holiday-kit' };
+  const xmasItem = (name, x, z, w, d, h, q = 0, y = 0) => ({ ...object(name, x, z, w, d, h, q, y, false), pack: 'holiday-kit' });
+  const candyCanes = [[0, 0.95, 0.85], [1, 0.8, 1.35], [2, 0.95, 0.95], [3, 0.8, 1.45], [0.5, 0.62, 1.9], [2.5, 0.62, 2.0]]
+    .map(([q, r, height]) => {
+      const a = q * Math.PI / 2; // q turns the model's +z front to face outward
+      return xmasItem('candy-cane-red', xmasTree.x - floor.x + Math.sin(a) * r, xmasTree.z - front + Math.cos(a) * r,
+        0.2, 0.08, 0.42, q, bottom.y + height);
+    });
+  const xmas = [
+    xmasTree, ...candyCanes,
+    xmasItem('present-a-round', 1.25, 25.9, 0.5, 0.5, 0.45, 0.4, bottom.y),
+    xmasItem('present-b-cube', 0.7, 23.75, 0.45, 0.45, 0.45, 0.9, bottom.y),
+    xmasItem('present-a-rectangle', -0.35, 26.4, 0.6, 0.38, 0.34, 1.5, bottom.y),
+    xmasItem('snowman-hat', 4.2, 1.4, 0.75, 0.75, 1.15, 2.4),
+    ...[-0.6, 0, 0.6].map((dz, i) => xmasItem(i === 1 ? 'sock-green-cane' : 'sock-red-cane',
+      mirrorPillar.x - floor.x - mirrorPillar.w / 2 - 0.08, mirrorPillar.z - front + dz, 0.14, 0.32, 0.46, 3, 1.4)),
+    ...[-9, -6, -3, 3, 6, 9].map((x) => xmasItem('lights-colored', x, shopWall.z - front - 0.24, 2.9, 0.12, 0.3, 2, 3.0)),
+    ...[10, 13, 16, 19, 22, 25, 28].map((z) => xmasItem('lights-colored', -floor.w / 2 + 0.2, z, 0.12, 2.9, 0.3, 1, 2.2)),
+  ];
   const featureSolids = [mirrorPillar, shopWall];
   const furniture = [
     ...diningTables, ...diningChairs, ...tablePlants, ...cafe, ...seats, ...ottomans,
     ...shop, ...plants, ...borderPlants,
     ...[partyTree, pillarWreath].map((decoration) => ({ ...decoration, pack: 'holiday-kit' })),
+    ...xmas,
   ];
   const treasures = [
     { ...point(-3, 24.7), y: bottom.y },
@@ -132,6 +153,6 @@ export function buildLoungeLayout(floor) {
   ];
   return {
     floors, pit, bottom, mirrorPillar, shopWall, featureSolids, furniture, treasures, pickupTreasures, noteTreasures,
-    front, diningTables, shelves, ramenCounter, cafeService, cafeCounters, borderPlants, stairSeats,
+    xmas, xmasTree, front, diningTables, shelves, ramenCounter, cafeService, cafeCounters, borderPlants, stairSeats,
   };
 }

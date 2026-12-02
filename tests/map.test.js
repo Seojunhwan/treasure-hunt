@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import {
   COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGE, MAP_HALF, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
-  TREASURE_SPOTS as TREASURES,
+  TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR,
 } from '../shared/map.js';
 import { resolveCollision, lineOfSight, ceilingAt, groundHeight } from '../shared/collision.js';
 import { PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, MIN_QUESTIONS, STEP_HEIGHT } from '../shared/constants.js';
@@ -155,4 +155,28 @@ test('no treasure sits inside a solid', () => {
     Math.abs(t.x - b.x) < b.w / 2 && Math.abs(t.z - b.z) < b.d / 2 &&
     t.y + 0.2 > (b.y ?? 0) && t.y + 0.2 < (b.y ?? 0) + b.h));
   expect(bad).toEqual([]);
+});
+
+test('christmas decorations add no collision and stay clear of every note spot', () => {
+  const decor = XMAS_DECOR.map((item) => ({ ...item, x: item.x * OFFICE_SCALE, z: item.z * OFFICE_SCALE, w: item.w * OFFICE_SCALE, d: item.d * OFFICE_SCALE }));
+  expect(decor.length).toBeGreaterThan(20);
+  expect(decor.every(({ solid }) => solid === false)).toBe(true);
+  for (const spot of PICKUP_TREASURE_SPOTS) {
+    for (const item of decor) {
+      const gap = Math.max(Math.abs(spot.x - item.x) - item.w / 2, Math.abs(spot.z - item.z) - item.d / 2);
+      expect(gap, `${item.name} near note at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`).toBeGreaterThan(0.6);
+    }
+  }
+});
+
+test('the lounge tree carries candy canes and glass walls keep their solid footprint', () => {
+  const { xmasTree, xmas } = OFFICE_LAYOUT.lounge;
+  const canes = xmas.filter(({ name }) => name === 'candy-cane-red');
+  expect(canes.length).toBeGreaterThanOrEqual(4);
+  for (const cane of canes) expect(Math.hypot(cane.x - xmasTree.x, cane.z - xmasTree.z)).toBeLessThan(xmasTree.w / 2);
+  const glass = OFFICE_LAYOUT.walls.filter(({ glass }) => glass);
+  expect(glass).toHaveLength(3);
+  for (const wall of glass) {
+    expect(COLLIDERS).toContainEqual(expect.objectContaining({ x: wall.x * OFFICE_SCALE, z: wall.z * OFFICE_SCALE, h: wall.h * OFFICE_SCALE }));
+  }
 });
