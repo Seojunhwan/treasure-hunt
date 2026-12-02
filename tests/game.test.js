@@ -1,12 +1,12 @@
 import { test, expect } from 'vitest';
-import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals } from '../server/game.js';
+import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION } from '../server/game.js';
 import * as map from '../shared/map.js';
 import { MIN_QUESTIONS } from '../shared/constants.js';
 import { validateQuestions } from '../server/questions.js';
 
 const T0 = 1_000_000;
 const MIN15 = 15 * 60 * 1000;
-const { SPAWN, TREASURE_SPOTS, PICKUP_TREASURE_SPOTS, NOTE_TREASURE_SPOTS, DESK_INTERACTIONS, CDRAGON } = map;
+const { SPAWN, TREASURE_SPOTS, PICKUP_TREASURE_SPOTS, NOTE_TREASURE_SPOTS, DESK_INTERACTIONS, CDRAGON, OFFICE_OBJECTS } = map;
 const QS = (n = MIN_QUESTIONS) => Array.from({ length: n }, (_, i) => ({ id: 'q' + i, q: '문제 ' + i, choices: ['가', '나', '다'], answer: i % 3, explain: '설명 ' + i }));
 const createGame = (n) => create(MIN15, QS(n));
 
@@ -423,4 +423,58 @@ test('question bank validation (admin input)', () => {
   expect(validateQuestions([{ q: 'q', choices: ['a', 'b'], answer: 2 }]).error).toMatch(/정답/);
   expect(validateQuestions([{ q: '  공백   정리 ', choices: [' a ', 'b'], answer: 1 }]).list[0]).toMatchObject({ q: '공백 정리', choices: ['a', 'b'] });
   expect(validateQuestions(QS(TREASURE_SPOTS.length + 1)).error).toMatch(/최대/);
+});
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission: three desk cards, then any object of that kind pays one ticket', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const [a, b] = ['A', 'B'].map((name) => join(g, { name }, T0).player);
+  const targetOf = (id) => [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((t) => t.id === id);
+  const inspect = (player, id, now = T0 + 1000) => {
+    const t = targetOf(id);
+    Object.assign(player, { x: t.x, y: 0, z: t.z + (t.side ? t.side * 2.1 : 0) });
+    return inspectOffice(g, player, id, now);
+  };
+  const leaders = ['zinga.k', 'eddy.growth', 'scott.an'];
+  expect(leaderCards(g)).toEqual([]);
+  expect(inspect(a, 'water-dispenser').result).toBe('invalid');
+  start(g, T0);
+  const letters = leaderCards(g);
+  expect(letters.map(({ id }) => id).sort()).toEqual([...leaders].sort());
+  expect(letters.map(({ letter }) => letter).sort().join('')).toBe([...'정수기'].sort().join(''));
+  expect(leaders.map((id) => letters.find((c) => c.id === id).letter).join('')).not.toBe('정수기');
+  expect(snapshot(g, T0).cards).toEqual(letters);
+
+  Object.assign(a, { x: 0, z: 0 });
+  expect(inspectOffice(g, a, 'water-dispenser', T0 + 1000).result).toBe('far');
+  expect(inspect(a, 'water-dispenser')).toMatchObject({ result: 'look', title: '정수기' });
+  for (const id of ['eddy.growth', 'scott.an']) expect(inspect(a, id).text).toContain('리더 카드');
+  expect(inspect(a, 'water-dispenser').result).toBe('look');
+  expect(inspect(a, 'zinga.k').text).toContain('(리더 카드 3/3)');
+  expect(a.exploration.desks.has('water-dispenser')).toBe(false); // objects stay out of daisy's tour
+  const back = join(g, { token: a.token }, T0 + 1500).player; // reconnect keeps the cards
+  expect(inspect(back, 'water-dispenser', T0 + 1500)).toMatchObject({ result: 'reward', score: 1 });
+  expect(inspect(back, 'water-dispenser', T0 + 1600)).toMatchObject({ result: 'look' });
+  expect(a.score).toBe(1);
+  expect(b.score).toBe(0);
+  reset(g);
+  expect(leaderCards(g)).toEqual([]);
+});
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission object: every object with that name works, once', () => {
+  const fridges = OFFICE_OBJECTS.filter(({ kind }) => kind === 'fridge');
+  expect(fridges).toHaveLength(2);
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS, { cards: LEADER_MISSION.cards, kind: 'fridge' });
+  const players = fridges.map((_, i) => join(g, { name: 'P' + i }, T0).player);
+  start(g, T0);
+  const stand = (p, t) => Object.assign(p, { x: t.x, y: 0, z: t.z + (t.side ? t.side * 2.1 : 0) });
+  fridges.forEach((fridge, i) => {
+    const p = players[i];
+    for (const id of LEADER_MISSION.cards.keys()) { stand(p, DESK_INTERACTIONS.find((d) => d.id === id)); inspectOffice(g, p, id, T0 + 10); }
+    stand(p, fridge);
+    expect(inspectOffice(g, p, fridge.id, T0 + 20)).toMatchObject({ result: 'reward', title: '냉장고', score: 1 });
+    for (const other of fridges) { stand(p, other); expect(inspectOffice(g, p, other.id, T0 + 30).result).toBe('look'); }
+    expect(p.score).toBe(1);
+  });
+  stand(players[0], OFFICE_OBJECTS.find(({ kind }) => kind === 'water'));
+  expect(inspectOffice(g, players[0], 'water-dispenser', T0 + 40).result).toBe('look');
 });

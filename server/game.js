@@ -4,17 +4,26 @@ import * as map from '../shared/map.js';
 import { clampToCircle, firstPlayerContact, treasureInSight, MIN_GROUND_Y } from '../shared/collision.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 
-const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], CDRAGON } = map;
+const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], CDRAGON, OFFICE_OBJECTS = [] } = map;
 const officeLobby = map.MAP_THEME === 'office';
-const officeTargets = new Map([...DESK_INTERACTIONS, ...[CDRAGON].filter(Boolean)].map((target) => [target.id, target]));
+const officeTargets = new Map([...DESK_INTERACTIONS, ...[CDRAGON].filter(Boolean), ...OFFICE_OBJECTS].map((target) => [target.id, target]));
+
+// Leader mission: one letter on each leader's desk. In desk order they spell nothing; rearranged
+// they name an object. Inspecting any object of that kind after seeing all three cards pays a ticket.
+// The letters live only on the server and reach players once the hunt starts.
+export const LEADER_MISSION = { cards: new Map([['scott.an', '기'], ['eddy.growth', '정'], ['zinga.k', '수']]), kind: 'water' };
+
+export const leaderCards = (state) => (state.noteHunt && (state.phase === 'playing' || state.phase === 'ended')
+  ? [...state.leaderMission.cards].map(([id, letter]) => ({ id, letter }))
+  : []);
 
 const QUIZ_MS = QUIZ_SECONDS * 1000;
 const QUIZ_GRACE = 1500; // network slack on the 20 s answer window
 
 // phase: waiting → optional opening → playing → ended
-export function createGame(durationMs, questions = [], openingMs = 0, pickupSpots = null) {
+export function createGame(durationMs, questions = [], openingMs = 0, pickupSpots = null, leaderMission = LEADER_MISSION) {
   return {
-    phase: 'waiting', durationMs, endsAt: 0, openingMs, openingEndsAt: 0,
+    phase: 'waiting', durationMs, endsAt: 0, openingMs, openingEndsAt: 0, leaderMission,
     players: new Map(), // keyed by secret token
     questions, pickupSpots,
     noteHunt: pickupSpots?.some(({ kind }) => kind === 'note') ?? false,
@@ -184,11 +193,11 @@ export function inspectOffice(state, player, id, now) {
   const target = officeTargets.get(id);
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
-  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0 };
-  const title = target === CDRAGON ? target.name : target.name ? `${target.name}의 자리` : '업무석';
+  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, cards: new Set() };
+  const title = target === CDRAGON || target.kind ? target.name : target.name ? `${target.name}의 자리` : '업무석';
   const look = (text) => ({ result: 'look', title, text });
-  const reward = (text) => {
-    progress.rewards.add(id);
+  const reward = (text, key = id) => {
+    progress.rewards.add(key);
     addPoint(player, now);
     return { result: 'reward', title, text, score: player.score };
   };
@@ -198,9 +207,25 @@ export function inspectOffice(state, player, id, now) {
     return reward('송년회에 와줘서 고마워요. 제 선물로 응모권 한 장 받아 가요!');
   }
 
+  const { cards } = state.leaderMission;
+  // Objects are not desks: they never count toward daisy's tour.
+  if (target.kind) {
+    if (target.kind === state.leaderMission.kind) {
+      if (progress.rewards.has('mission:leader')) return look('리더들의 글자 수수께끼는 이미 풀었다. 응모권도 잘 챙겼다.');
+      if (progress.cards.size === cards.size) {
+        return reward(`${target.name} 옆에 봉투가 붙어 있다. “글자 세 장을 다 맞췄네요! 리더들이 드리는 응모권이에요.”`, 'mission:leader');
+      }
+    }
+    return look(target.line);
+  }
+
   const allDesksSeen = progress.desks.size === DESK_INTERACTIONS.length;
   progress.desks.add(id);
   if (progress.rewards.has(id)) return { result: 'look', title, text: '여기서 찾은 보물은 이미 챙겼다.', score: player.score };
+  if (cards.has(id)) {
+    progress.cards.add(id);
+    return look(`책상 위에 글자 카드가 세워져 있다. 카드에는 큼직하게 「${cards.get(id)}」. (리더 카드 ${progress.cards.size}/${cards.size})`);
+  }
 
   switch (id) {
     case 'benny.ahn':
@@ -286,6 +311,7 @@ export function snapshot(state, now) {
     treasureCount: state.treasures.length,
     pickupCount: state.pickupSpots?.length ?? 0,
     noteHunt: state.noteHunt,
+    cards: leaderCards(state),
     sharedTicketCount: state.sharedTicketCount,
     questionCount: state.questions.length,
     // full list once it's over so every phone can find its own rank
