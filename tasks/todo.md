@@ -469,3 +469,6 @@
 
 ### message-wrap — `feature/message-wrap`
 - [x] 긴 대화 문구를 문장 단위로 줄바꿈(따옴표 안은 끊지 않음), 단어 단위 줄바꿈, 제목은 한 줄 위로
+
+### npc-spots — `feature/npc-spots`
+- [x] 정수기를 복도 오른쪽 벽 가운데(2·3번째 책상 줄 사이)로, cdragon.cd NPC를 책상 옆으로
