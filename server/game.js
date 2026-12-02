@@ -280,6 +280,7 @@ export function inspectOffice(state, player, id, now) {
 
 // The player's own personal-ticket missions, for their HUD panel. A mission stays hidden (open: false)
 // until the player has found its starting point, so the panel doesn't spoil the puzzles.
+const LATTE_RUMOR = '라운지 거울에 뭔가 끼워져 있다는 소문…';
 export function personalMissions(state, player) {
   const p = player.exploration ?? { desks: new Set(), rewards: new Set(), dionVisits: 0, cards: new Set(), latte: 0 };
   const noteDone = state.treasures.some((t, i) => !t.shared && player.collected.has(i));
@@ -290,7 +291,7 @@ export function personalMissions(state, player) {
     mission('dion', '디온 자리', p.rewards.has('dion.ho'), p.dionVisits >= 2, `${p.dionVisits}/${dionSearch.length}`),
     mission('daisy', '데이지 자리', p.rewards.has('daisy.dani'), p.desks.has('daisy.dani'), `자리 ${p.desks.size}/${DESK_INTERACTIONS.length}`),
     mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`),
-    mission('latte', '크리스마스 라떼', p.rewards.has('mission:latte'), p.latte > 0, `재료 ${Math.min(Math.max(p.latte - 1, 0), 3)}/3`),
+    { ...mission('latte', '크리스마스 라떼', p.rewards.has('mission:latte'), p.latte > 0, `재료 ${Math.min(Math.max(p.latte - 1, 0), 3)}/3`), hint: LATTE_RUMOR },
   ];
 }
 

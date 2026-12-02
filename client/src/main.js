@@ -347,7 +347,7 @@ const setScore = (n) => { scoreEl.querySelector('b').textContent = noteHunt ? `$
 const missionsEl = document.getElementById('missions');
 function setMissions(list) {
   if (!noteHunt) return;
-  const items = list ?? Array.from({ length: 6 }, () => ({ open: false, done: false }));
+  const items = list ?? Array.from({ length: 6 }, (_, i) => ({ open: false, done: false, hint: i === 5 ? '라운지 거울에 뭔가 끼워져 있다는 소문…' : undefined }));
   missionsEl.querySelector('summary b').textContent = `${items.filter((m) => m.done).length}/${items.length}`;
   missionsEl.querySelector('ol').replaceChildren(...items.map((m) => {
     const li = document.createElement('li');

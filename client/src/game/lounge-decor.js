@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { softDot } from './fx.js';
 
 export function addLoungeDetails(scene, {
   mirrorPillar, shopWall, front, diningTables, shelves, ramenCounter, cafeService, cafeCounters, borderPlants, stairSeats,
@@ -41,6 +42,7 @@ export function addLoungeDetails(scene, {
   const mirrorZ = mirrorPillar.z - mirrorPillar.d / 2;
   panel(1.88, 2.48, mirrorPillar.x, 1.55, mirrorZ - 0.012, Math.PI, mirror);
   addMirrorReflection(scene, mirrorPillar.x, mirrorZ - 0.017);
+  addRecipeNote(scene, mirrorPillar.x - 0.72, 2.5, mirrorZ - 0.03);
 
   const banner = document.createElement('canvas');
   banner.width = 1536;
@@ -154,6 +156,25 @@ function yearEndCards() {
     ink.fillText(message, x + 116, 170, 202);
   });
   return canvas;
+}
+
+// 크리스마스 라떼의 시작점: 거울 오른쪽 위 모서리에 끼운 쪽지가 은은하게 반짝인다.
+function addRecipeNote(scene, x, y, z) {
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), new THREE.MeshBasicMaterial({ color: 0xfff3d6, side: THREE.DoubleSide, toneMapped: false }));
+  paper.position.set(x, y, z);
+  paper.rotation.set(0, Math.PI, -0.35);
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.025), new THREE.MeshBasicMaterial({ color: 0xc0303f, toneMapped: false }));
+  line.position.set(0, 0.03, 0.002);
+  const line2 = line.clone();
+  line2.position.y = -0.03;
+  line2.scale.x = 0.7;
+  paper.add(line2);
+  paper.add(line);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot('rgba(255,215,120,0.9)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.position.set(x, y, z - 0.05);
+  glow.scale.setScalar(1.3);
+  glow.onBeforeRender = () => { glow.material.opacity = 0.35 + 0.35 * Math.sin(performance.now() / 380); };
+  scene.add(paper, glow);
 }
 
 function addMirrorReflection(scene, x, z) {
