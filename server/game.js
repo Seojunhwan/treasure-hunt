@@ -184,13 +184,13 @@ function addPoint(player, now) {
 // 순서대로 한 번씩, 마지막 줄은 반복. 응모권 없음. 톤: 자리를 비워 둔 게 아니라 지켜 두고 있다.
 const WANGMIN = 'wangmin.j';
 const wangminLines = [
-  "모니터에 포스트잇이 붙어 있다. '굿딜에서 메인 퀘스트 진행 중. 귓속말은 언제든 환영.'",
-  "상자에 매직으로 적혀 있다. '깨지기 쉬움: 채널클랜 추억. 버리지 마시오.'",
-  "서랍 안에 카드가 있다. '채널클랜 명예 회원증 — 유효기간: 무제한. 송년회 초대 자동 갱신.'",
+  "모니터에 포스트잇이 붙어 있다. '잠깐 굿딜 다녀옴. 생각보다 김.'",
+  '키보드에 먼지 한 톨 없다. 누가 몰래 닦고 있는 게 분명하다.',
+  '서랍에 간식이 반쯤 남아 있다. 유통기한은 보지 않기로 했다.',
   '의자가 아직 따뜻하다. …아니, 히터 바람이다.',
-  '자리는 그대로 남겨 뒀다. 언제 놀러 와도 앉을 수 있게.',
+  '책상 위 화분이 주인 없이도 잘 자라고 있다. 주인 닮았다.',
 ];
-const wangminWelcome = '어서 와요, 명예 클랜원! 자리 그대로 지켜 뒀어요.';
+const wangminWelcome = '어? 자리 주인이 왔다. 키보드는 그대로예요.';
 
 const dionSearch = [
   '화분 받침 옆에 작은 화살표가 그려져 있다. 서랍을 가리키는 것 같다.',
@@ -205,7 +205,7 @@ export function inspectOffice(state, player, id, now) {
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
   const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set(), latte: 0 };
-  const title = target === CDRAGON || target.kind ? target.name : target.name ? `${target.name}의 자리` : '업무석';
+  const title = target === CDRAGON || target.kind ? target.name : target.title ?? (target.name ? `${target.name}의 자리` : '업무석');
   const look = (text) => ({ result: 'look', title, text });
   const reward = (text, key = id) => {
     progress.rewards.add(key);
