@@ -337,7 +337,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('wangmin.j seat: lines in order, last one repe
     return inspectOffice(g, player, id, now);
   };
   const seat = DESK_INTERACTIONS.find((desk) => desk.id === 'wangmin.j');
-  expect(seat).toMatchObject({ name: 'wangmin.j', title: '명예 클랜원' });
+  expect(seat).toMatchObject({ name: 'wangmin.j', title: '온기가 있던 자리' });
   expect(DESK_INTERACTIONS).toHaveLength(56);
   const at = (id) => DESK_INTERACTIONS.find((desk) => desk.id === id);
   expect(at('teemo.captain')).toMatchObject({ seatRow: seat.seatRow, seatColumn: seat.seatColumn + 1 });
@@ -347,19 +347,20 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('wangmin.j seat: lines in order, last one repe
   expect(inspect(a, 'wangmin.j').result).toBe('invalid');
   start(g, T0);
   const texts = Array.from({ length: 7 }, () => inspect(a, 'wangmin.j'));
-  expect(texts.every(({ result, title }) => result === 'look' && title === 'wangmin.j의 자리')).toBe(true);
-  expect(texts[0].text).toContain('굿딜에서 메인 퀘스트 진행 중');
+  expect(texts.every(({ result, title }) => result === 'look' && title === '온기가 있던 자리')).toBe(true);
+  expect(texts[0].text).toContain('잠깐 굿딜 다녀옴');
+  expect(texts.map(({ text }) => text).join(' ')).not.toMatch(/명예|송별/);
   expect(texts[3].text).toContain('히터 바람');
   expect(new Set(texts.slice(0, 5).map(({ text }) => text)).size).toBe(5);
   expect(texts[6].text).toBe(texts[4].text);
   expect(a.score).toBe(0);
 
-  expect(inspect(w, 'wangmin.j').text).toBe('어서 와요, 명예 클랜원! 자리 그대로 지켜 뒀어요.');
+  expect(inspect(w, 'wangmin.j').text).toBe('어? 자리 주인이 왔다. 키보드는 그대로예요.');
   expect(inspect(join(g, { token: w.token }, T0 + 2000).player, 'wangmin.j').text).toBe(texts[0].text);
   expect(w.score).toBe(0);
 
   expect(inspect(a, 'silver.hs').text).toContain('앞자리를 돌아본 흔적');
-  expect(inspect(a, 'zinga.k').text).toContain("'왕민 송별회 2차 장소 후보' 메모");
+  expect(inspect(a, 'zinga.k').text).not.toMatch(/왕민|송별/);
   reset(g);
   start(g, T0 + 5000);
   expect(inspect(a, 'wangmin.j', T0 + 6000).text).toBe(texts[0].text);
