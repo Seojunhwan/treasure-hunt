@@ -4,7 +4,7 @@ import * as map from '../shared/map.js';
 import { clampToCircle, firstPlayerContact, treasureInSight, MIN_GROUND_Y } from '../shared/collision.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 
-const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], CDRAGON, OFFICE_OBJECTS = [] } = map;
+const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], CDRAGON, OFFICE_OBJECTS = [], LATTE_CHAIN = [], LATTE_DONE } = map;
 const officeLobby = map.MAP_THEME === 'office';
 const officeTargets = new Map([...DESK_INTERACTIONS, ...[CDRAGON].filter(Boolean), ...OFFICE_OBJECTS].map((target) => [target.id, target]));
 
@@ -204,7 +204,7 @@ export function inspectOffice(state, player, id, now) {
   const target = officeTargets.get(id);
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
-  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set() };
+  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set(), latte: 0 };
   const title = target === CDRAGON || target.kind ? target.name : target.name ? `${target.name}의 자리` : '업무석';
   const look = (text) => ({ result: 'look', title, text });
   const reward = (text, key = id) => {
@@ -216,6 +216,27 @@ export function inspectOffice(state, player, id, now) {
   if (target === CDRAGON) {
     if (progress.rewards.has(id)) return { result: 'dialogue', title, text: '아까 드린 응모권 잘 챙겼죠? 남은 보물도 찾아봐요!', score: player.score };
     return reward('송년회에 와줘서 고마워요. 제 선물로 응모권 한 장 받아 가요!');
+  }
+
+  const allDesksSeen = progress.desks.size === DESK_INTERACTIONS.length;
+  if (!target.kind) progress.desks.add(id);
+
+  // Latte chain: progress.latte = steps done. The next place advances it, places already
+  // passed repeat the current hint, places further ahead answer as usual.
+  const step = LATTE_CHAIN.findIndex(({ at }) => at === target.kind || at === id);
+  if (step >= 0) {
+    const last = LATTE_CHAIN.length - 1;
+    const latteTitle = (done) => `${title} · 라떼 재료 ${Math.min(Math.max(done - 1, 0), 3)}/3`;
+    if (progress.rewards.has('mission:latte')) {
+      if (step === last) return look(LATTE_DONE);
+    } else if (step === progress.latte) {
+      progress.latte++;
+      const t = latteTitle(progress.latte);
+      if (step === last) return { ...reward(LATTE_CHAIN[step].text, 'mission:latte'), title: t };
+      return { result: 'look', title: t, text: LATTE_CHAIN[step].text };
+    } else if (step < progress.latte) {
+      return { result: 'look', title: latteTitle(progress.latte), text: LATTE_CHAIN[progress.latte - 1].text };
+    }
   }
 
   const { cards } = state.leaderMission;
@@ -230,8 +251,6 @@ export function inspectOffice(state, player, id, now) {
     return look(target.line);
   }
 
-  const allDesksSeen = progress.desks.size === DESK_INTERACTIONS.length;
-  progress.desks.add(id);
   if (progress.rewards.has(id)) return { result: 'look', title, text: '여기서 찾은 보물은 이미 챙겼다.', score: player.score };
   if (cards.has(id)) {
     progress.cards.add(id);
