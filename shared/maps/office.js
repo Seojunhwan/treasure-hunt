@@ -179,7 +179,7 @@ const floorProps = [...storageProps, ...seatProps];
 
 const waterDispenser = {
   x: restroom.x - 0.47,
-  z: restroomStart - 0.65,
+  z: -3, // corridor wall between the 2nd and 3rd desk rows, away from the entrance and zinga.k
   w: 0.66, d: 0.66, h: 1.67,
 };
 
@@ -316,7 +316,8 @@ export const DESK_INTERACTIONS = deskPositions.map(({ x, z, side, seatRow, seatC
 const cdragonDesk = DESK_INTERACTIONS.find(({ id }) => id === 'cdragon.cd');
 export const CDRAGON = {
   id: 'cdragon', name: 'cdragon.cd', variant: 'male-b',
-  x: cdragonDesk.x, z: cdragonDesk.z + cdragonDesk.side * 2.2,
+  // beside the desk's end toward the central aisle, so the seat aisle behind the desk stays clear
+  x: cdragonDesk.x - 1.5, z: cdragonDesk.z + cdragonDesk.side * 1.6,
   ry: cdragonDesk.side > 0 ? Math.PI : 0,
   y: 1.2, reach: 2.6,
 };
