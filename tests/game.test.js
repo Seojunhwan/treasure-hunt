@@ -628,6 +628,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   const m = () => Object.fromEntries(personalMissions(g, a).map((x) => [x.id, x]));
   expect(personalMissions(g, a)).toHaveLength(6);
   expect(Object.values(m()).every(({ open, done }) => !open && !done)).toBe(true);
+  expect(m().latte.hint).toContain('라운지 거울');
 
   const inspect = (id) => { const t = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS, CDRAGON].find((x) => x.id === id); standAt(a, t); return inspectOffice(g, a, id, T0 + 1000); };
   inspect('dion.ho');
