@@ -16,7 +16,7 @@ const { mirrorPillar: pillar, xmasTree, cafeService } = lounge;
 export const OFFICE_OBJECTS = [
   {
     id: 'water-dispenser', kind: 'water', name: '정수기', reach: 2.4,
-    ...at(waterDispenser.x - waterDispenser.w / 2 - 0.08, 1.05, waterDispenser.z),
+    ...at(waterDispenser.x, 1.05, waterDispenser.z + waterDispenser.d / 2 + 0.08),
     line: '물통 안에서 기포가 보글보글 올라온다. 종이컵이 딱 한 개 남아 있다.',
   },
   {
