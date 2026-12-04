@@ -4,9 +4,9 @@ import * as map from '../shared/map.js';
 import { clampToCircle, firstPlayerContact, treasureInSight, MIN_GROUND_Y } from '../shared/collision.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 
-const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], CDRAGON, OFFICE_OBJECTS = [], LATTE_CHAIN = [], LATTE_DONE } = map;
+const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], ZINGA, OFFICE_OBJECTS = [], LATTE_CHAIN = [], LATTE_DONE } = map;
 const officeLobby = map.MAP_THEME === 'office';
-const officeTargets = new Map([...DESK_INTERACTIONS, ...[CDRAGON].filter(Boolean), ...OFFICE_OBJECTS].map((target) => [target.id, target]));
+const officeTargets = new Map([...DESK_INTERACTIONS, ...OFFICE_OBJECTS].map((target) => [target.id, target]));
 
 // Leader mission: one letter on each leader's desk. In desk order they spell nothing; rearranged
 // they name an object. Inspecting any object of that kind after seeing all three cards pays a ticket.
@@ -168,6 +168,7 @@ export function move(state, player, msg, now) {
     else if (state.phase === 'opening') desired = { x: player.x, z: player.z };
   }
   const others = [...state.players.values()].filter((other) => other !== player && other.online);
+  if (officeLobby) others.push(ZINGA);
   const p = firstPlayerContact({ x: player.x, y, z: player.z }, desired, others) ?? desired;
   Object.assign(player, { x: p.x, y, z: p.z, ry, air: msg.air === true, lastMoveAt: now });
   return true;
@@ -205,18 +206,13 @@ export function inspectOffice(state, player, id, now) {
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
   const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set(), latte: 0 };
-  const title = target === CDRAGON || target.kind ? target.name : target.title ?? (target.name ? `${target.name}의 자리` : '업무석');
+  const title = target.kind ? target.name : target.title ?? (target.name ? `${target.name}의 자리` : '업무석');
   const look = (text) => ({ result: 'look', title, text });
   const reward = (text, key = id) => {
     progress.rewards.add(key);
     addPoint(player, now);
     return { result: 'reward', title, text, score: player.score };
   };
-
-  if (target === CDRAGON) {
-    if (progress.rewards.has(id)) return { result: 'dialogue', title, text: '아까 드린 응모권 잘 챙겼죠? 남은 보물도 찾아봐요!', score: player.score };
-    return reward('송년회에 와줘서 고마워요. 제 선물로 응모권 한 장 받아 가요!');
-  }
 
   const allDesksSeen = progress.desks.size === DESK_INTERACTIONS.length;
   if (!target.kind) progress.desks.add(id);
@@ -287,7 +283,6 @@ export function personalMissions(state, player) {
   const mission = (id, name, done, open, progress = null) => ({ id, name, done, open: done || open, progress: done ? null : progress });
   return [
     mission('lounge-note', '라운지 식탁 쪽지', noteDone, false),
-    mission('cdragon', '씨드래곤의 선물', p.rewards.has(CDRAGON?.id), false),
     mission('dion', '디온 자리', p.rewards.has('dion.ho'), p.dionVisits >= 2, `${p.dionVisits}/${dionSearch.length}`),
     mission('daisy', '데이지 자리', p.rewards.has('daisy.dani'), p.desks.has('daisy.dani'), `자리 ${p.desks.size}/${DESK_INTERACTIONS.length}`),
     mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`),

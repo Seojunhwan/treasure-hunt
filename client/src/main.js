@@ -23,8 +23,8 @@ import { resolveCollision, resolvePlayerCollision, clampToCircle, verticalStep, 
 import { interactionInReach } from '../../shared/office-interactions.js';
 import * as map from '../../shared/map.js';
 
-const { SPAWN, INTERIORS, MAP_THEME, CDRAGON, DESK_INTERACTIONS = [], OFFICE_OBJECTS = [] } = map;
-const officeTargets = [...DESK_INTERACTIONS, ...(CDRAGON ? [CDRAGON] : []), ...OFFICE_OBJECTS];
+const { SPAWN, INTERIORS, MAP_THEME, ZINGA, DESK_INTERACTIONS = [], OFFICE_OBJECTS = [] } = map;
+const officeTargets = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS];
 const officeLobby = MAP_THEME === 'office';
 const personalGifts = !!map.PICKUP_TREASURE_SPOTS;
 const noteHunt = map.PICKUP_TREASURE_SPOTS?.some(({ kind }) => kind === 'note') ?? false;
@@ -44,7 +44,7 @@ const leader = {
     ? '라운지에 쪽지를 숨겨 뒀어요. 식탁 위부터 살펴봐요. 그리고 제 자리, eddy.growth, scott.an 자리에 글자를 하나씩 숨겨 뒀어요. 맞춰 보면 갈 곳이 보일 거예요.'
     : '가운데 복도에서 공기청정기 옆 책상을 살펴봐요.',
   variant: 'male-f',
-  x: SPAWN.x + 0.9, z: SPAWN.z - 2.7, reach: 3.2,
+  ...(ZINGA ?? { x: SPAWN.x + 0.9, z: SPAWN.z - 2.7 }), reach: 3.2,
 };
 const leaderDialog = document.getElementById('leader-dialog');
 const closeLeaderButton = leaderDialog.querySelector('button');
@@ -63,7 +63,6 @@ function addLeader(npc) {
 }
 
 const leaderAvatar = MAP_THEME === 'office' ? addLeader(leader) : null;
-const cdragonAvatar = noteHunt && CDRAGON ? addLeader(CDRAGON) : null;
 const deskHighlight = noteHunt ? createDeskHighlight(scene, map.FURNITURE) : null;
 const leaderCards = noteHunt ? createLeaderCards(scene, DESK_INTERACTIONS, map.FURNITURE) : null;
 if (noteHunt) {
@@ -192,11 +191,11 @@ renderer.setAnimationLoop((now) => {
 
   others.update(dt);
   const pushers = others.pushers([]);
+  if (officeLobby) pushers.push({ ...ZINGA, vx: 0, vz: 0, r: PLAYER_RADIUS });
   const canMove = me && phase !== 'ended' && !openingActive && !quiz && leaderDialog.hidden;
   const m = canMove ? controls.getMove() : { x: 0, y: 0 };
   let walkSpeed = 0;
   leaderAvatar?.update(dt);
-  cdragonAvatar?.update(dt);
   if (m.x || m.y) {
     // camera-relative: forward points from camera toward player on the ground plane
     const yaw = view.yaw;
@@ -249,10 +248,9 @@ renderer.setAnimationLoop((now) => {
     treasureInSight([pos.x, pos.y + 1.2, pos.z], near) &&
     (near.kind !== 'note' || noteOnScreen(near));
   const officeTarget = canPick ? null : officeTargetInView(pos);
-  const officeLeader = officeTarget === CDRAGON ? officeTarget : null;
   // zinga.k stands near the water dispenser: when both are in reach, the one nearer the player wins
   const talkable = leaderInReach() && !(officeTarget && Math.hypot(pos.x - officeTarget.x, pos.z - officeTarget.z) < Math.hypot(pos.x - leader.x, pos.z - leader.z)) ? leader : null;
-  nearbyLeader = noteHunt && canPick ? null : officeLeader ?? talkable;
+  nearbyLeader = noteHunt && canPick ? null : talkable;
   nearbyDesk = nearbyLeader ? null : officeTarget;
   nearId = canPick ? near.id : null;
   const label = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
@@ -348,7 +346,7 @@ const setScore = (n) => { scoreEl.querySelector('b').textContent = noteHunt ? `$
 const missionsEl = document.getElementById('missions');
 function setMissions(list) {
   if (!noteHunt) return;
-  const items = list ?? Array.from({ length: 6 }, (_, i) => ({ open: false, done: false, hint: i === 5 ? '라운지 거울에 뭔가 끼워져 있다는 소문…' : undefined }));
+  const items = list ?? Array.from({ length: 5 }, (_, i) => ({ open: false, done: false, hint: i === 4 ? '라운지 거울에 뭔가 끼워져 있다는 소문…' : undefined }));
   missionsEl.querySelector('summary b').textContent = `${items.filter((m) => m.done).length}/${items.length}`;
   missionsEl.querySelector('ol').replaceChildren(...items.map((m) => {
     const li = document.createElement('li');
@@ -382,7 +380,8 @@ function hideNote() {
   document.body.style.removeProperty('--note-h');
 }
 
-function note(title, body) {
+function note(title, body, observation = false) {
+  noteEl.classList.toggle('observation', observation);
   noteEl.querySelector('b').textContent = title;
   noteEl.querySelector('span').textContent = sentenceLines(body);
   noteEl.hidden = false;
@@ -480,7 +479,6 @@ function leaderInReach() {
 function interact() {
   if (phase === 'opening' || !leaderDialog.hidden || !guideEl.hidden) return;
   if (nearbyLeader === leader) showLeader(leader.name, leader.line);
-  else if (nearbyLeader === CDRAGON && CDRAGON) inspect(CDRAGON.id);
   else if (nearId !== null) openGift();
   else if (nearbyDesk) inspect(nearbyDesk.id);
 }
@@ -522,19 +520,13 @@ function celebratePickup(score) {
 
 function inspect(id) {
   requestNearbyAction('office:inspect', id, (res) => {
-    if (res.result === 'dialogue') {
-      if (Number.isInteger(res.score)) setScore(res.score);
-      showLeader(res.title, res.text);
-    }
-    else if (res.result === 'look') {
+    if (res.result === 'look') {
       if (Number.isInteger(res.score)) setScore(res.score);
       play('click');
-      note(res.title, res.text);
-    }
-    else if (res.result === 'reward') {
+      note(res.title, res.text, true);
+    } else if (res.result === 'reward') {
       celebratePickup(res.score);
-      if (id === CDRAGON?.id) showLeader(res.title, res.text);
-      else note(res.title, res.text);
+      note(res.title, res.text, true);
       toast('개인 응모권 +1장', 'gold');
     }
   });
