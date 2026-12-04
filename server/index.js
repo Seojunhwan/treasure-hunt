@@ -64,6 +64,10 @@ function broadcast() {
   } else {
     io.to(['players', 'admins']).emit('world:state', state);
   }
+  if (io.sockets.adapter.rooms.has('spectators')) {
+    const { players, phase, remainingMs } = state;
+    io.to('spectators').volatile.emit('spectator:state', { players, phase, remainingMs });
+  }
 }
 
 io.on('connection', (socket) => {
@@ -126,6 +130,13 @@ io.on('connection', (socket) => {
     socket.data.admin = true;
     socket.join('admins');
     ack({ joinUrl: joinUrl(), defaultUrl: PUBLIC_URL, min: MIN_QUESTIONS });
+  });
+
+  socket.on('spectator:join', (token, ack) => {
+    if (typeof ack !== 'function') return;
+    if (!isAdminToken(token, ADMIN_TOKEN)) return ack({ error: '관리자 화면에서 관전 페이지를 열어 주세요.' });
+    socket.join('spectators');
+    ack({ ok: true });
   });
 
   socket.on('admin:url', (url, ack) => {
