@@ -193,19 +193,27 @@ const wangminLines = [
 ];
 const wangminWelcome = '어? 자리 주인이 왔다. 키보드는 그대로예요.';
 
-const dionSearch = [
-  '화분 받침 옆에 작은 화살표가 그려져 있다. 서랍을 가리키는 것 같다.',
-  '첫 번째 서랍엔 충전 케이블뿐이다. 서랍 안쪽에 종이 귀퉁이가 보인다.',
-  '종이를 당겨 보니 책상 밑을 가리키는 화살표가 하나 더 나왔다.',
-  '책상 밑에 테이프로 붙인 봉투가 있다. 한 번 더 살펴보면 뗄 수 있겠다.',
-  '봉투를 떼어 보니 디온이 숨겨 둔 보물이 들어 있다.',
+const NINA = 'nina.ahn';
+const DAISY = 'daisy.dani';
+export const DAISY_DESKS = [
+  'gregory.en', 'chloe.roh', 'silver.hs', 'flo.in', 'sera.pin',
+  'rosa.rosie', 'sena.rita', 'py.lee', 'xia.lala', 'jacob.ey',
+];
+const daisyNote = '메모가 있다. “이 자리들을 둘러보고 다시 와요.”\n' + DAISY_DESKS.join(' · ');
+const daisyVisits = (desks) => DAISY_DESKS.filter((id) => desks.has(id)).length;
+const ninaSearch = [
+  DESK_INTERACTIONS.find(({ id }) => id === NINA)?.line ?? '곰 인형이 모니터 쪽을 보고 앉아 있다.',
+  '곰 인형 발밑에 접힌 종이 귀퉁이가 보인다.',
+  '종이에는 곰 발바닥이 작게 그려져 있다.',
+  '곰 인형 뒤에 조그만 봉투가 반쯤 끼워져 있다.',
+  '봉투에서 니나가 남긴 응모권 한 장을 찾았다.',
 ];
 
 export function inspectOffice(state, player, id, now) {
   const target = officeTargets.get(id);
   if (!state.noteHunt || state.phase !== 'playing' || now >= state.endsAt || !target) return { result: 'invalid' };
   if (!interactionInReach(player, target, PICKUP_TOLERANCE)) return { result: 'far' };
-  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), dionVisits: 0, wangminVisits: 0, cards: new Set(), latte: 0 };
+  const progress = player.exploration ??= { desks: new Set(), rewards: new Set(), ninaVisits: 0, wangminVisits: 0, cards: new Set(), latte: 0 };
   const title = target.kind ? target.name : target.title ?? (target.name ? `${target.name}의 자리` : '업무석');
   const look = (text) => ({ result: 'look', title, text });
   const reward = (text, key = id) => {
@@ -214,7 +222,7 @@ export function inspectOffice(state, player, id, now) {
     return { result: 'reward', title, text, score: player.score };
   };
 
-  const allDesksSeen = progress.desks.size === DESK_INTERACTIONS.length;
+  const daisySeen = id === DAISY && progress.desks.has(DAISY);
   if (!target.kind) progress.desks.add(id);
 
   // Latte chain: progress.latte = steps done. The next place advances it, places already
@@ -257,17 +265,17 @@ export function inspectOffice(state, player, id, now) {
   switch (id) {
     case 'benny.ahn':
       return look('자리를 비운 베니의 모니터가 절전 모드에 들어가 있다.');
-    case 'daisy.dani':
-      return allDesksSeen
-        ? reward('데이지가 사무실 한 바퀴를 다 돈 사람을 위해 쪽지를 남겨 뒀다.')
-        : look(`메모가 있다. “사무실의 모든 자리를 둘러보고 다시 와요.” (${progress.desks.size}/${DESK_INTERACTIONS.length})`);
+    case DAISY:
+      return daisySeen && daisyVisits(progress.desks) === DAISY_DESKS.length
+        ? reward('데이지가 열 자리를 둘러본 사람을 위해 응모권을 남겨 뒀다.')
+        : look(daisyNote);
     case WANGMIN: {
       const lines = player.name === WANGMIN ? [wangminWelcome, ...wangminLines] : wangminLines;
       return look(lines[Math.min(progress.wangminVisits++, lines.length - 1)]);
     }
-    case 'dion.ho': {
-      const text = dionSearch[progress.dionVisits++];
-      return progress.dionVisits === dionSearch.length ? reward(text) : look(text);
+    case NINA: {
+      const text = ninaSearch[progress.ninaVisits++];
+      return progress.ninaVisits === ninaSearch.length ? reward(text) : look(text);
     }
     default:
       return look(target.line ?? '빈 자리다. 책상 위에는 모니터와 자잘한 소품들이 놓여 있다.');
@@ -278,13 +286,11 @@ export function inspectOffice(state, player, id, now) {
 // until the player has found its starting point, so the panel doesn't spoil the puzzles.
 const LATTE_RUMOR = '라운지 거울에 뭔가 끼워져 있다는 소문…';
 export function personalMissions(state, player) {
-  const p = player.exploration ?? { desks: new Set(), rewards: new Set(), dionVisits: 0, cards: new Set(), latte: 0 };
-  const noteDone = state.treasures.some((t, i) => !t.shared && player.collected.has(i));
+  const p = player.exploration ?? { desks: new Set(), rewards: new Set(), ninaVisits: 0, cards: new Set(), latte: 0 };
   const mission = (id, name, done, open, progress = null) => ({ id, name, done, open: done || open, progress: done ? null : progress });
   return [
-    mission('lounge-note', '라운지 식탁 쪽지', noteDone, false),
-    mission('dion', '디온 자리', p.rewards.has('dion.ho'), p.dionVisits >= 2, `${p.dionVisits}/${dionSearch.length}`),
-    mission('daisy', '데이지 자리', p.rewards.has('daisy.dani'), p.desks.has('daisy.dani'), `자리 ${p.desks.size}/${DESK_INTERACTIONS.length}`),
+    mission('nina', '니나 자리', p.rewards.has(NINA), p.ninaVisits >= 2),
+    mission('daisy', '데이지 자리', p.rewards.has(DAISY), p.desks.has(DAISY), `자리 ${daisyVisits(p.desks)}/${DAISY_DESKS.length}`),
     mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`),
     { ...mission('latte', '크리스마스 라떼', p.rewards.has('mission:latte'), p.latte > 0, `재료 ${Math.min(Math.max(p.latte - 1, 0), 3)}/3`), hint: LATTE_RUMOR },
   ];
