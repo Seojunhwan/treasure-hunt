@@ -42,7 +42,7 @@
 
 ## 둘러보기
 
-개발 서버의 `/office.html`에서 현재 사무실을 본다. `?view=passage`로 LED 통로 안쪽을 보고, `?view=mirror`로 기둥 거울의 반사를 확인할 수 있다. `?view=lounge`, `?view=desks`, `?view=entry`, `?view=window`(창가)로 다른 구역을 바로 열 수 있다. **보물 위치 보기**에는 초기 배치 후보 80곳이 표시된다. 응모권 쪽지 배치는 실제 게임에서 회차를 시작해 확인한다.
+개발 서버의 `/office.html`에서 현재 사무실을 본다. `?view=passage`로 라운지 입구의 LED 테두리를 보고, `?view=mirror`로 기둥 거울의 반사를 확인할 수 있다. `?view=lounge`, `?view=desks`, `?view=entry`, `?view=window`(창가)로 다른 구역을 바로 열 수 있다. **보물 위치 보기**에는 초기 배치 후보 80곳이 표시된다. 응모권 쪽지 배치는 실제 게임에서 회차를 시작해 확인한다.
 
 별도로 사무실 화면만 실행하려면 프로젝트 루트에서 `python3 scripts/preview-office.py`를 실행하고 `http://127.0.0.1:8766/office.html`을 연다. 이 경우 Three.js를 CDN에서 불러오므로 인터넷 연결이 필요하다.
 

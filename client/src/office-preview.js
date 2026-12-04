@@ -4,7 +4,7 @@ import { createAvatar } from './game/avatar.js';
 import { mergeStatic } from './game/world.js';
 import { buildOfficeWorld } from './game/office-world.js';
 import { createAtmosphere } from './game/atmosphere.js';
-import { FLOOR, LOUNGE, LOUNGE_PASSAGES, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, TREASURE_SPOTS, DESK_INTERACTIONS } from '../../shared/maps/office.js';
+import { FLOOR, LOUNGE, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, TREASURE_SPOTS, DESK_INTERACTIONS } from '../../shared/maps/office.js';
 
 const params = new URLSearchParams(location.search);
 const officePoint = (x, y, z) => new THREE.Vector3(x * OFFICE_SCALE, y * OFFICE_SCALE, z * OFFICE_SCALE);
@@ -82,10 +82,10 @@ views.forEach((button) => button.onclick = () => {
     avatar.root.position.copy(officePoint(x + 0.68, 0, face - 2.6));
     avatar.root.rotation.y = Math.PI - 0.3;
   } else if (zone === 'passage') {
-    const { x, z, h, w } = LOUNGE_PASSAGES[1];
+    const { x, z, h } = OFFICE_LAYOUT.loungeEntrance;
     destination = {
-      target: new THREE.Vector3(x, h / 2, z - 0.25),
-      pos: new THREE.Vector3(x + w * 0.35, h / 2, z + 1.5),
+      target: officePoint(x, h / 2, z),
+      pos: officePoint(x, h / 2, z - 5.4),
     };
   } else if (zone === 'entry') {
     destination = {
