@@ -193,6 +193,12 @@
       background: rgba(251,243,226,.94); color: var(--ink); font-size: 14px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; animation: rise .3s ease-out; }
     #note b { display: block; font-weight: 400; color: var(--red); margin-bottom: 2px; } /* title on its own line */
     #note span { display: block; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+    #note.observation:has(table:not([hidden])) { box-sizing: border-box; width: min(520px, calc(100% - 24px)); max-width: none; }
+    #note .note-task { margin-top: 4px; font-weight: 600; }
+    #note table { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed;
+      font-size: max(14px, .875em); line-height: 1.2; }
+    #note td { padding: 4px 12px; border: 1px solid var(--paper-edge); overflow-wrap: anywhere; }
+    @media (max-height: 450px) { #note td { padding-block: 2px; } }
     @keyframes rise { from { transform: translate(-50%, 12px); opacity: 0; } }
 
     #rotate { display: none; z-index: 10; background: var(--night); font-size: 20px; }
@@ -208,7 +214,7 @@
     <span id="score-label" hidden>응모권</span>
     <b>0</b>
   </div>
-  <details id="missions" open hidden><summary>개인 미션 <b>0/5</b></summary><ol></ol></details>
+  <details id="missions" open hidden><summary>개인 미션 <b>0/4</b></summary><ol></ol></details>
   <div id="fps" aria-hidden="true"></div>
   <div id="hud"><div class="plate"><div id="timer">--:--</div></div><div id="msg" role="status"></div></div>
   <button id="mute" type="button" aria-label="소리 끄기">
@@ -221,7 +227,10 @@
   <button id="jump" type="button" aria-label="점프"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="currentColor"/></svg>점프</button>
   <button id="pickup" type="button" hidden><span>열기</span><kbd>F</kbd></button>
   <button id="guide-btn" type="button" hidden>게임 방법</button>
-  <div id="note" role="status" hidden><b></b><span></span></div>
+  <div id="note" role="status" hidden>
+    <b></b><span></span><span class="note-task" hidden></span>
+    <table aria-label="둘러볼 동료 자리" hidden><tbody></tbody></table>
+  </div>
 
   <section id="leader-dialog" class="card leader-card" role="dialog" aria-labelledby="leader-name" aria-describedby="leader-line" hidden>
     <h2 id="leader-name"><span></span><small>리더 NPC</small></h2>

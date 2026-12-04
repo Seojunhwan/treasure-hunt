@@ -346,7 +346,7 @@ const setScore = (n) => { scoreEl.querySelector('b').textContent = noteHunt ? `$
 const missionsEl = document.getElementById('missions');
 function setMissions(list) {
   if (!noteHunt) return;
-  const items = list ?? Array.from({ length: 5 }, (_, i) => ({ open: false, done: false, hint: i === 4 ? '라운지 거울에 뭔가 끼워져 있다는 소문…' : undefined }));
+  const items = list ?? Array.from({ length: 4 }, (_, i) => ({ open: false, done: false, hint: i === 3 ? '라운지 거울에 뭔가 끼워져 있다는 소문…' : undefined }));
   missionsEl.querySelector('summary b').textContent = `${items.filter((m) => m.done).length}/${items.length}`;
   missionsEl.querySelector('ol').replaceChildren(...items.map((m) => {
     const li = document.createElement('li');
@@ -372,6 +372,8 @@ const quizQ = quizEl.querySelector('.q');
 const quizChoices = quizEl.querySelector('.choices');
 const quizBar = quizEl.querySelector('.bar i');
 const noteEl = document.getElementById('note');
+const noteTask = noteEl.querySelector('.note-task');
+const noteRoster = noteEl.querySelector('table');
 let quiz = null; // { id, deadline, answered }
 let noteTimer = 0;
 
@@ -380,14 +382,24 @@ function hideNote() {
   document.body.style.removeProperty('--note-h');
 }
 
-function note(title, body, observation = false) {
+function note(title, body, observation = false, { task, names = [] } = {}) {
   noteEl.classList.toggle('observation', observation);
   noteEl.querySelector('b').textContent = title;
   noteEl.querySelector('span').textContent = sentenceLines(body);
+  noteTask.textContent = task ?? '';
+  noteTask.hidden = !task;
+  const rosterRows = noteRoster.tBodies[0];
+  rosterRows.replaceChildren();
+  for (let i = 0; i < names.length; i += 2) {
+    const row = rosterRows.insertRow();
+    for (const name of names.slice(i, i + 2)) row.insertCell().textContent = name;
+  }
+  noteRoster.hidden = names.length === 0;
   noteEl.hidden = false;
   document.body.style.setProperty('--note-h', `${noteEl.offsetHeight}px`); // the F pill sits above the note
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(hideNote, 4500 + Math.max(0, body.length - 40) * 50); // longer lines stay up longer
+  const readingLength = body.length + (task?.length ?? 0) + names.join(' ').length;
+  noteTimer = setTimeout(hideNote, 4500 + Math.max(0, readingLength - 40) * 50);
 }
 
 function openQuiz(id, question, choices, remainingMs) {
@@ -523,7 +535,7 @@ function inspect(id) {
     if (res.result === 'look') {
       if (Number.isInteger(res.score)) setScore(res.score);
       play('click');
-      note(res.title, res.text, true);
+      note(res.title, res.text, true, res);
     } else if (res.result === 'reward') {
       celebratePickup(res.score);
       note(res.title, res.text, true);

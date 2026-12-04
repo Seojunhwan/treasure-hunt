@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions } from '../server/game.js';
+import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions, DAISY_DESKS } from '../server/game.js';
 import * as map from '../shared/map.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 import { resolveCollision } from '../shared/collision.js';
@@ -377,23 +377,34 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep desks, repeat, and u
   };
   expect(inspect(a, 'benny.ahn').result).toBe('invalid');
   start(g, T0);
-  expect(inspectOffice(g, b, 'dion.ho', T0 + 1000).result).toBe('far');
+  expect(inspectOffice(g, b, 'nina.ahn', T0 + 1000).result).toBe('far');
   expect(inspectOffice(g, b, 'cdragon', T0 + 1000).result).toBe('invalid');
   expect(b.score).toBe(0);
   expect(inspect(a, 'benny.ahn').result).toBe('look');
   expect(inspect(a, 'cdragon.cd')).toMatchObject({ result: 'look', title: 'cdragon.cd의 자리' });
 
-  const steps = Array.from({ length: 4 }, () => inspect(a, 'dion.ho'));
+  const steps = Array.from({ length: 4 }, () => inspect(a, 'nina.ahn'));
   expect(steps.every(({ result }) => result === 'look')).toBe(true);
   expect(new Set(steps.map(({ text }) => text)).size).toBe(4);
-  expect(inspect(b, 'dion.ho').text).toBe(steps[0].text);
-  expect(inspect(join(g, { token: a.token }, T0 + 2000).player, 'dion.ho')).toMatchObject({ result: 'reward', score: 1 });
-  expect(inspect(a, 'dion.ho').result).toBe('look');
+  expect(inspect(b, 'nina.ahn').text).toBe(steps[0].text);
+  expect(inspect(join(g, { token: a.token }, T0 + 2000).player, 'nina.ahn')).toMatchObject({ result: 'reward', score: 1 });
+  expect(inspect(a, 'nina.ahn').result).toBe('look');
 
-  expect(inspect(a, 'daisy.dani').text).toContain(`(4/${DESK_INTERACTIONS.length})`);
-  for (const { id } of DESK_INTERACTIONS) {
-    if (id !== 'daisy.dani') expect(inspect(a, id).result).toBe('look');
-  }
+  expect(inspect(a, 'dion.ho').result).toBe('look');
+  expect(inspect(a, DAISY_DESKS[0]).result).toBe('look');
+  const daisy = inspect(a, 'daisy.dani');
+  expect(daisy).toMatchObject({
+    result: 'look',
+    title: 'daisy.dani의 자리',
+    text: '데이지의 오늘 할 일이 적혀 있다.',
+    task: '동료들 자리를 한 번씩 구경하고 돌아오기',
+    names: DAISY_DESKS,
+  });
+  expect(inspect(a, DAISY_DESKS[0]).result).toBe('look');
+  expect(inspect(a, 'benny.ahn').result).toBe('look');
+  for (const id of DAISY_DESKS.slice(1, -1)) expect(inspect(a, id).result).toBe('look');
+  expect(inspect(a, 'daisy.dani').result).toBe('look');
+  expect(inspect(a, DAISY_DESKS.at(-1)).result).toBe('look');
   expect(inspect(b, 'daisy.dani').result).toBe('look');
   expect(inspect(a, 'daisy.dani')).toMatchObject({ result: 'reward', score: 2 });
   expect(inspect(a, 'daisy.dani').result).toBe('look');
@@ -401,7 +412,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep desks, repeat, and u
   reset(g);
   start(g, T0 + 5000);
   expect(inspect(a, 'benny.ahn', T0 + 6000).result).toBe('look');
-  expect(inspect(a, 'dion.ho', T0 + 6000).text).toBe(steps[0].text);
+  expect(inspect(a, 'nina.ahn', T0 + 6000).text).toBe(steps[0].text);
   expect(inspect(a, 'pebble.stone', T0 + 6000)).toMatchObject({
     title: 'pebble.stone의 자리', text: '청소가 조금 필요해 보인다.',
   });
@@ -495,7 +506,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('latte chain: mirror → cups → baekseol.gi 
   expect(LATTE_CHAIN.map(({ at }) => at)).toEqual(['mirror', 'cups', 'baekseol.gi', 'lounge-tree', 'coffee']);
   // No overlap with the leader mission or desks that already have a role.
   for (const { at } of LATTE_CHAIN) {
-    expect([LEADER_MISSION.kind, ...LEADER_MISSION.cards.keys(), 'dion.ho', 'daisy.dani', 'wangmin.j', 'huni.combo', 'teemo.captain']).not.toContain(at);
+    expect([LEADER_MISSION.kind, ...LEADER_MISSION.cards.keys(), 'nina.ahn', 'daisy.dani', 'wangmin.j', 'huni.combo', 'teemo.captain']).not.toContain(at);
   }
   expect(inspect(a, 'lounge-mirror').result).toBe('invalid');
   start(g, T0);
@@ -525,7 +536,8 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('latte chain: mirror → cups → baekseol.gi 
   expect(a.score).toBe(1);
 
   // Objects stay out of daisy's desk count.
-  expect(inspect(b, 'daisy.dani').text).toContain(`(2/${DESK_INTERACTIONS.length})`);
+  expect(inspect(b, 'daisy.dani').result).toBe('look');
+  expect(personalMissions(g, b).find(({ id }) => id === 'daisy').progress).toBe('자리 0/10');
   expect(inspect(a, 'coffee-machine', g.endsAt).result).toBe('invalid');
   reset(g);
   start(g, T0 + 5000);
@@ -620,21 +632,21 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   const a = join(g, { name: 'A' }, T0).player;
   start(g, T0);
   const m = () => Object.fromEntries(personalMissions(g, a).map((x) => [x.id, x]));
-  expect(personalMissions(g, a)).toHaveLength(5);
+  expect(personalMissions(g, a)).toHaveLength(4);
   expect(Object.values(m()).every(({ open, done }) => !open && !done)).toBe(true);
   expect(m().latte.hint).toContain('라운지 거울');
 
   const inspect = (id) => { const t = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((x) => x.id === id); standAt(a, t); return inspectOffice(g, a, id, T0 + 1000); };
-  inspect('dion.ho');
-  expect(m().dion.open).toBe(false); // one look could be anything
-  inspect('dion.ho');
-  expect(m().dion).toMatchObject({ open: true, done: false, progress: '2/5' });
-  inspect('dion.ho'); inspect('dion.ho'); inspect('dion.ho');
-  expect(m().dion).toMatchObject({ open: true, done: true, progress: null });
+  inspect('nina.ahn');
+  expect(m().nina.open).toBe(false); // one look could be anything
+  inspect('nina.ahn');
+  expect(m().nina).toMatchObject({ open: true, done: false, progress: null });
+  inspect('nina.ahn'); inspect('nina.ahn'); inspect('nina.ahn');
+  expect(m().nina).toMatchObject({ open: true, done: true, progress: null });
 
   inspect('daisy.dani');
   expect(m().daisy).toMatchObject({ open: true, name: '데이지 자리' });
-  expect(m().daisy.progress).toMatch(/^자리 \d+\/56$/);
+  expect(m().daisy.progress).toMatch(/^자리 \d+\/10$/);
 
   const [firstCard] = [...g.leaderMission.cards.keys()];
   inspect(firstCard);
@@ -643,10 +655,13 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   inspect(OFFICE_OBJECTS.find(({ kind }) => kind === 'mirror').id);
   expect(m().latte).toMatchObject({ open: true, progress: '재료 0/3' });
 
-  expect(m()['lounge-note'].done).toBe(false);
-  const personal = g.treasures.findIndex((t) => !t.shared);
-  a.collected.add(personal);
-  expect(m()['lounge-note']).toMatchObject({ open: true, done: true });
+  const personal = g.treasures.find((t) => !t.shared);
+  const completed = Object.values(m()).filter(({ done }) => done).length;
+  const score = a.score;
+  standOn(a, personal);
+  expect(openTreasure(g, a, personal.id, T0 + 1000)).toMatchObject({ result: 'ok', score: score + 1 });
+  expect(m()['lounge-note']).toBeUndefined();
+  expect(Object.values(m()).filter(({ done }) => done).length).toBe(completed);
 });
 
 test('players stop at the shared leader position and can approach around the side', () => {
