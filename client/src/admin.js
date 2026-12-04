@@ -20,6 +20,7 @@ socket.on('connect', () => {
     $('app').hidden = false;
     showJoinUrl(res.joinUrl);
     $('qlink').href = '/admin/questions?token=' + encodeURIComponent(token);
+    $('spectator-link').href = '/spectator.html#' + new URLSearchParams({ token });
     minQuestions = res.min;
   });
 });

@@ -15,6 +15,7 @@ export default defineConfig({
         admin: clientEntry('admin'),
         questions: clientEntry('questions'),
         office: clientEntry('office'),
+        spectator: clientEntry('spectator'),
       },
     },
   },

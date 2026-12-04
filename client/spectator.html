@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>송년 보물찾기 · 관전</title>
+  <link rel="stylesheet" href="/fonts/jua/jua.css" />
+  <style>
+    :root { color-scheme: dark; font-family: 'Jua', system-ui, sans-serif; color: #fbf3e2; background: #0b1220; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    #view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #view canvas { display: block; }
+    .hud { position: fixed; inset: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: .75rem; padding: 1rem; background: linear-gradient(#0b1220db, #0b122000); }
+    h1 { margin: 0; font-size: 1.4rem; font-weight: 400; }
+    .info { display: flex; align-items: baseline; gap: .85rem; color: #e2ddce; }
+    #time { font-size: 1.4rem; color: #f2c14e; font-variant-numeric: tabular-nums; }
+    #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0;
+      max-width: calc(100% - 3rem); padding: .8rem 1rem; border-radius: .65rem; text-align: center; background: #101829ee; }
+    nav { position: fixed; inset: auto 0 1rem; display: flex; gap: .55rem; flex-wrap: wrap;
+      justify-content: center; padding: 0 .75rem; }
+    button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #f2c14e55; border-radius: .6rem;
+      background: #101829ee; min-height: 44px; padding: .5rem .8rem; }
+    button[aria-pressed="true"] { background: #fbf3e2; color: #2b1d14; border-color: #f2c14e; }
+    button:focus-visible { outline: 2px solid #f2c14e; outline-offset: 3px; }
+    .recording { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    #record[aria-pressed="true"] { color: white; background: #a63842; border-color: #f6a4a9; }
+    #record:disabled { cursor: default; opacity: .7; }
+    #elapsed { font-variant-numeric: tabular-nums; }
+    #clips-panel { position: fixed; top: 5.5rem; right: 1rem; max-width: calc(100% - 2rem);
+      max-height: 32vh; overflow: auto; padding: .7rem; border-radius: .6rem; background: #101829ee; }
+    #clips { margin: .5rem 0 0; padding-left: 1.4rem; }
+    #clips a { color: #fbf3e2; }
+    kbd { font: inherit; opacity: .75; margin-right: .35rem; }
+  </style>
+</head>
+<body>
+  <div id="view" aria-label="실시간 게임 장면"></div>
+  <header class="hud" id="hud" hidden>
+    <h1>송년 보물찾기 관전</h1>
+    <div class="info"><span id="count"></span><span id="time"></span></div>
+    <div class="recording">
+      <button id="record" type="button" aria-pressed="false">녹화 시작</button>
+      <span id="elapsed" hidden></span>
+      <span id="record-status" role="status"></span>
+    </div>
+  </header>
+  <details id="clips-panel" hidden>
+    <summary>녹화 클립</summary>
+    <ol id="clips"></ol>
+  </details>
+  <p id="status" role="status">관전 화면에 연결하는 중…</p>
+  <nav id="cameras" aria-label="카메라 시점" hidden>
+    <button type="button" aria-pressed="true"><kbd>1</kbd>사무실 입구</button>
+    <button type="button" aria-pressed="false"><kbd>2</kbd>책상 구역</button>
+    <button type="button" aria-pressed="false"><kbd>3</kbd>라운지</button>
+    <button type="button" aria-pressed="false"><kbd>4</kbd>라운지 전광판</button>
+  </nav>
+  <script type="module" src="/src/spectator.js"></script>
+</body>
+</html>
