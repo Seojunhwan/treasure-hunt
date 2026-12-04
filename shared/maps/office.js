@@ -251,6 +251,7 @@ export const OFFICE_LAYOUT = {
   floorExtensions: [...passageFloors, ...lounge.floors],
   lounge,
   passages,
+  loungeEntrance: { x: loungeEntryX, z: loungeNorth, w: passageWidth, h: passageHeight },
   doors: officeDoors,
   walls: [...officeWalls, ...passageWalls, ...loungeWalls],
   furniture: [...officeFurniture, ...lounge.furniture, ...officeXmas],
