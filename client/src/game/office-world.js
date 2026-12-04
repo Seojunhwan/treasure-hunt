@@ -87,7 +87,7 @@ async function buildArchitecture(scene, mergeStatic) {
       block({ x: wall.x + (alongX ? offset : 0), z: wall.z + (alongX ? 0 : offset), w: alongX ? 0.07 : wall.w, d: alongX ? wall.d : 0.07, h: wall.h - sill }, trim, sill + (wall.h - sill) / 2);
     }
   }
-  for (const passage of passages) addPassageLights(statics, passage);
+  addPassageFinishes(statics, passages, OFFICE_LAYOUT.loungeEntrance);
 
   for (const door of doors) {
     const { x, z, width, height, panel, axis } = door;
@@ -112,7 +112,7 @@ async function buildArchitecture(scene, mergeStatic) {
   scene.add(mergeStatic(models));
 }
 
-function addPassageLights(parent, { x, z, w, d, h }) {
+function addPassageFinishes(parent, passages, entrance) {
   function panel(width, height, material, px, py, pz, rx, ry = 0) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.position.set(px, py, pz);
@@ -122,19 +122,17 @@ function addPassageLights(parent, { x, z, w, d, h }) {
 
   // The roof is opaque from inside and open in the overhead map view.
   const ceiling = new THREE.MeshLambertMaterial({ color: 0xf3efe6 });
-  panel(w, d, ceiling, x, h, z, Math.PI / 2);
+  for (const { x, z, w, d, h } of passages) panel(w, d, ceiling, x, h, z, Math.PI / 2);
 
   const channel = new THREE.MeshBasicMaterial({ color: 0x958a78 });
   const light = new THREE.MeshBasicMaterial({ color: 0xdffced, toneMapped: false });
-  const count = 3;
-  for (let i = 1; i <= count; i++) {
-    const ringZ = z - d / 2 + i * d / (count + 1);
-    for (const [material, band, inset] of [[channel, 0.15, 0.018], [light, 0.063, 0.023]]) {
-      panel(w - 2 * inset, band, material, x, inset, ringZ, -Math.PI / 2);
-      panel(w - 2 * inset, band, material, x, h - inset, ringZ, Math.PI / 2);
-      panel(band, h - 2 * inset, material, x - w / 2 + inset, h / 2, ringZ, 0, Math.PI / 2);
-      panel(band, h - 2 * inset, material, x + w / 2 - inset, h / 2, ringZ, 0, -Math.PI / 2);
-    }
+  const { x, z, w, h } = entrance;
+  const threshold = z - 0.12;
+  for (const [material, band, inset] of [[channel, 0.15, 0.018], [light, 0.063, 0.023]]) {
+    panel(w - 2 * inset, band, material, x, inset, threshold, -Math.PI / 2);
+    panel(w - 2 * inset, band, material, x, h - inset, threshold, Math.PI / 2);
+    panel(band, h - 2 * inset, material, x - w / 2 + inset, h / 2, threshold, 0, Math.PI / 2);
+    panel(band, h - 2 * inset, material, x + w / 2 - inset, h / 2, threshold, 0, -Math.PI / 2);
   }
 }
 
