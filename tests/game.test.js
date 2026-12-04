@@ -546,7 +546,8 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission: three desk cards, then any ob
   const targetOf = (id) => [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((t) => t.id === id);
   const inspect = (player, id, now = T0 + 1000) => {
     const t = targetOf(id);
-    Object.assign(player, { x: t.x, y: 0, z: t.z + (t.side ? t.side * 2.1 : 0) });
+    const z = id === 'water-dispenser' ? map.WATER_ALCOVE.z : t.z + (t.side ? t.side * 2.1 : 0);
+    Object.assign(player, { x: t.x, y: 0, z });
     return inspectOffice(g, player, id, now);
   };
   const leaders = ['zinga.k', 'eddy.growth', 'scott.an'];

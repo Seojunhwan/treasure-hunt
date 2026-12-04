@@ -24,7 +24,7 @@ export async function buildOfficeWorld(scene, mergeStatic) {
 }
 
 async function buildArchitecture(scene, mergeStatic) {
-  const { floor: mainFloor, corridor, floorExtensions, passage, doors, walls: wallLayout, furniture } = OFFICE_LAYOUT;
+  const { floor: mainFloor, corridor, floorExtensions, passages, doors, walls: wallLayout, furniture } = OFFICE_LAYOUT;
   // Evening ceiling light: a little dimmer and warmer so the room sits with the night outside.
   scene.add(new THREE.HemisphereLight(0xffeed6, 0x6f7a86, 1.4));
   const sun = new THREE.DirectionalLight(0xffe8c8, 1.0);
@@ -87,7 +87,7 @@ async function buildArchitecture(scene, mergeStatic) {
       block({ x: wall.x + (alongX ? offset : 0), z: wall.z + (alongX ? 0 : offset), w: alongX ? 0.07 : wall.w, d: alongX ? wall.d : 0.07, h: wall.h - sill }, trim, sill + (wall.h - sill) / 2);
     }
   }
-  addPassageLights(statics, passage);
+  addPassageFinishes(statics, passages, OFFICE_LAYOUT.loungeEntrance);
 
   for (const door of doors) {
     const { x, z, width, height, panel, axis } = door;
@@ -112,7 +112,7 @@ async function buildArchitecture(scene, mergeStatic) {
   scene.add(mergeStatic(models));
 }
 
-function addPassageLights(parent, { x, z, w, d, h }) {
+function addPassageFinishes(parent, passages, entrance) {
   function panel(width, height, material, px, py, pz, rx, ry = 0) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.position.set(px, py, pz);
@@ -122,13 +122,14 @@ function addPassageLights(parent, { x, z, w, d, h }) {
 
   // The roof is opaque from inside and open in the overhead map view.
   const ceiling = new THREE.MeshLambertMaterial({ color: 0xf3efe6 });
-  panel(w, d, ceiling, x, h, z, Math.PI / 2);
+  for (const { x, z, w, d, h } of passages) panel(w, d, ceiling, x, h, z, Math.PI / 2);
 
   const channel = new THREE.MeshBasicMaterial({ color: 0x958a78 });
   const light = new THREE.MeshBasicMaterial({ color: 0xdffced, toneMapped: false });
-  const count = 3;
-  for (let i = 1; i <= count; i++) {
-    const ringZ = z - d / 2 + i * d / (count + 1);
+  const { x, z, w, d, h } = entrance;
+  const ringCount = 3;
+  for (let i = 1; i <= ringCount; i++) {
+    const ringZ = z - d / 2 + i * d / (ringCount + 1);
     for (const [material, band, inset] of [[channel, 0.15, 0.018], [light, 0.063, 0.023]]) {
       panel(w - 2 * inset, band, material, x, inset, ringZ, -Math.PI / 2);
       panel(w - 2 * inset, band, material, x, h - inset, ringZ, Math.PI / 2);

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import {
-  COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGE, MAP_HALF, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
+  COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGES, WATER_ALCOVE, MAP_HALF, OFFICE_DOORS, OFFICE_OBJECTS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
   TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR,
 } from '../shared/map.js';
 import { resolveCollision, lineOfSight, ceilingAt, groundHeight } from '../shared/collision.js';
@@ -50,7 +50,7 @@ test('the office entrance is on the water-dispenser side and reachable on foot f
   const dispenserX = OFFICE_LAYOUT.waterDispenser.x * OFFICE_SCALE;
   expect(Math.abs(entry.x - dispenserX)).toBeLessThan(Math.abs(entry.x - FLOOR.x));
   expect(entry.x + entry.width / 2).toBeLessThan(FLOOR.x + FLOOR.w / 2);
-  expect(entry.x).toBe(LOUNGE_PASSAGE.x);
+  expect(entry.x).toBe(LOUNGE_PASSAGES[0].x);
   expect(entry.z).toBeGreaterThan(SPAWN.z);
   expect(entry.axis).toBe('x');
   for (let x = SPAWN.x; x >= entry.x; x -= CELL) {
@@ -93,27 +93,47 @@ test('panels divide facing rows and screen the ends of each bank', () => {
   }
 });
 
-test('a wide, covered passage connects the entrance to the lounge', () => {
-  const { x, z, w, d, h } = LOUNGE_PASSAGE;
-  expect(x).toBe(LOUNGE.x);
-  expect(d).toBeCloseTo(5);
-  expect(w).toBeGreaterThan(d);
-  expect(z - d / 2).toBeCloseTo(FLOOR.z + FLOOR.d / 2);
-  expect(z + d / 2).toBeCloseTo(LOUNGE.z - LOUNGE.d / 2);
-  expect(ceilingAt(x, z, 0)).toBeCloseTo(h);
-  expect(canStand(x - w / 2, z)).toBe(false);
-  expect(canStand(x + w / 2, z)).toBe(false);
-  expect(LOUNGE.w * LOUNGE.d).toBeCloseTo(1.5 * FLOOR.w * FLOOR.d);
-  for (let step = SPAWN.z; step <= z + d / 2 + 1; step += CELL) {
-    expect(canStand(x, step)).toBe(true);
+test('the covered passage turns between the offset office entrance and centered lounge', () => {
+  const [entry, bend, exit] = LOUNGE_PASSAGES;
+  expect(LOUNGE.x).toBe(FLOOR.x);
+  expect(exit.x).toBe(LOUNGE.x);
+  expect(entry.x).not.toBe(exit.x);
+  expect(entry.z - entry.d / 2).toBeCloseTo(FLOOR.z + FLOOR.d / 2);
+  expect(exit.z + exit.d / 2).toBeCloseTo(LOUNGE.z - LOUNGE.d / 2);
+  for (const segment of LOUNGE_PASSAGES) {
+    expect(ceilingAt(segment.x, segment.z, 0)).toBeCloseTo(segment.h);
+    expect(canStand(segment.x, segment.z)).toBe(true);
   }
-  expect(canStand(x, LOUNGE.z + LOUNGE.d / 2)).toBe(false);
+  for (let z = SPAWN.z; z <= bend.z; z += CELL) expect(canStand(entry.x, z)).toBe(true);
+  for (let x = entry.x; x >= exit.x; x -= CELL) expect(canStand(x, bend.z)).toBe(true);
+  for (let z = bend.z; z <= exit.z + exit.d / 2 + 1; z += CELL) expect(canStand(exit.x, z)).toBe(true);
+  expect(canStand(exit.x - exit.w / 2, exit.z)).toBe(false);
+  expect(LOUNGE.w * LOUNGE.d).toBeCloseTo(1.5 * FLOOR.w * FLOOR.d);
+  expect(canStand(LOUNGE.x, LOUNGE.z + LOUNGE.d / 2)).toBe(false);
+});
+
+test('the dispenser is inside the short passage with room to use it from the aisle', () => {
+  const { x, z, w, d } = OFFICE_LAYOUT.waterDispenser;
+  const west = (x - w / 2) * OFFICE_SCALE;
+  const east = (x + w / 2) * OFFICE_SCALE;
+  const north = (z - d / 2) * OFFICE_SCALE;
+  expect(west).toBeGreaterThan(WATER_ALCOVE.x - WATER_ALCOVE.w / 2);
+  expect(east).toBeLessThan(WATER_ALCOVE.x + WATER_ALCOVE.w / 2);
+  expect(north - (WATER_ALCOVE.z - WATER_ALCOVE.d / 2)).toBeCloseTo(0.25 * OFFICE_SCALE);
+  expect((z + d / 2) * OFFICE_SCALE).toBeLessThan(WATER_ALCOVE.z);
+  for (let pathX = SPAWN.x; pathX < WATER_ALCOVE.x; pathX += CELL) expect(canStand(pathX, WATER_ALCOVE.z)).toBe(true);
+  expect(canStand(WATER_ALCOVE.x + WATER_ALCOVE.w / 2, WATER_ALCOVE.z)).toBe(false);
+
+  const target = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
+  expect(canStand(target.x, WATER_ALCOVE.z)).toBe(true);
+  expect(WATER_ALCOVE.z - target.z).toBeLessThan(target.reach);
+  expect(lineOfSight([target.x, 1.2, WATER_ALCOVE.z], [target.x, target.y, target.z])).toBe(true);
 });
 
 test('the sunken lounge has walkable steps on all sides and two routes around each divider', () => {
   const { pit, mirrorPillar, shopWall } = OFFICE_LAYOUT.lounge;
   const scale = OFFICE_SCALE;
-  expect(mirrorPillar.x * scale).toBe(LOUNGE_PASSAGE.x);
+  expect(mirrorPillar.x * scale).toBe(LOUNGE.x);
   const center = groundHeight(pit.x * scale, pit.z * scale);
   expect(center).toBeCloseTo(-0.72);
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

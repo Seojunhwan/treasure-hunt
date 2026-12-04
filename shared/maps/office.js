@@ -74,20 +74,43 @@ const openPanelWidth = 1.05;
 const entry = { x: 10.4, z: southEdge };
 const restroom = { x: rightEdge, z: 18.5 };
 const passageNorth = officeFloor.z + officeFloor.d / 2;
-const passageDepth = 5 / OFFICE_SCALE;
-const passage = {
-  x: entry.x, z: passageNorth + passageDepth / 2, w: 6.6 / OFFICE_SCALE, d: passageDepth, h: 3.6 / OFFICE_SCALE,
-};
-const passageFloor = { ...passage, w: passage.w + 2 * wallThickness, color: 0xe3d6c2 };
-const passageLeft = passage.x - passage.w / 2;
-const passageRight = passage.x + passage.w / 2;
-const passageCeiling = { ...passageFloor, y: passage.h, h: wallThickness };
+const passageWidth = 6.6 / OFFICE_SCALE;
+const halfPassage = passageWidth / 2;
+const passageHeight = 3.6 / OFFICE_SCALE;
+const passageLeft = entry.x - halfPassage;
+const passageRight = entry.x + halfPassage;
+const loungeEntryX = officeFloor.x;
+const loungeEntryLeft = loungeEntryX - halfPassage;
+const loungeEntryRight = loungeEntryX + halfPassage;
+const bendZ = passageNorth + 7;
+const bendNear = bendZ - halfPassage;
+const bendFar = bendZ + halfPassage;
+const loungeNorth = bendFar + 4;
+const alcoveZ = -3;
+const alcoveWidth = 3.2;
+const alcoveNorth = alcoveZ - alcoveWidth / 2;
+const alcoveSouth = alcoveZ + alcoveWidth / 2;
+const alcoveWest = officeFloor.x + officeFloor.w / 2;
+const alcoveEast = alcoveWest + 3.3;
+const span = (left, right, near, far) => ({
+  x: (left + right) / 2, z: (near + far) / 2, w: right - left, d: far - near, h: passageHeight,
+});
+const loungeEntrance = span(loungeEntryLeft, loungeEntryRight, bendFar, loungeNorth);
+const loungePassages = [
+  span(passageLeft, passageRight, passageNorth, bendNear),
+  span(loungeEntryLeft, passageRight, bendNear, bendFar),
+  loungeEntrance,
+];
+const alcove = span(alcoveWest, alcoveEast, alcoveNorth, alcoveSouth);
+const passages = [...loungePassages, alcove];
+const passageFloors = passages.map((p) => ({ ...p, color: 0xe3d6c2 }));
+const passageCeilings = passages.map((p) => ({ ...p, y: p.h, h: wallThickness }));
 const restroomStart = restroom.z - restroomWidth / 2;
 const restroomEnd = restroom.z + restroomWidth / 2;
 
 const officeDoors = [
   {
-    ...entry, id: 'entry', label: '사무실 입구', axis: 'x', width: passage.w, height: doorHeight,
+    ...entry, id: 'entry', label: '사무실 입구', axis: 'x', width: passageWidth, height: doorHeight,
     panel: { x: passageRight - openPanelWidth / 2, z: entry.z, w: openPanelWidth, d: 0.12, h: doorHeight },
   },
   {
@@ -99,8 +122,7 @@ const officeDoors = [
 const loungeAreaRatio = 1.5;
 const loungeWidth = officeFloor.w * Math.sqrt(loungeAreaRatio);
 const loungeDepth = officeFloor.d * Math.sqrt(loungeAreaRatio);
-const loungeNorth = passageNorth + passage.d;
-const loungeFloor = { x: passage.x, z: loungeNorth + loungeDepth / 2, w: loungeWidth, d: loungeDepth, color: 0xe7d6bb };
+const loungeFloor = { x: loungeEntryX, z: loungeNorth + loungeDepth / 2, w: loungeWidth, d: loungeDepth, color: 0xe7d6bb };
 const loungeWest = loungeFloor.x - loungeWidth / 2;
 const loungeEast = loungeFloor.x + loungeWidth / 2;
 const loungeSouth = loungeNorth + loungeDepth;
@@ -119,12 +141,21 @@ const officeWalls = [
   wallAlongX(southEdge, -officeFloor.w / 2, passageLeft),
   wallAlongX(southEdge, passageRight, officeFloor.w / 2),
   { ...wallAlongZ(leftEdge, -22, southEdge), glass: true },
-  wallAlongZ(rightEdge, -22, restroomStart),
+  wallAlongZ(rightEdge, -22, alcoveNorth),
+  wallAlongZ(rightEdge, alcoveSouth, restroomStart),
   wallAlongZ(rightEdge, restroomEnd, southEdge),
 ];
-const passageWalls = [passageLeft - wallThickness / 2, passageRight + wallThickness / 2].map((x) => ({
-  ...wallAlongZ(x, southEdge, loungeNorth), h: passage.h,
-}));
+const passageWalls = [
+  wallAlongZ(passageLeft - wallThickness / 2, southEdge, bendNear),
+  wallAlongX(bendNear - wallThickness / 2, loungeEntryLeft - wallThickness, passageLeft),
+  wallAlongZ(loungeEntryLeft - wallThickness / 2, bendNear, loungeNorth),
+  wallAlongZ(passageRight + wallThickness / 2, southEdge, bendFar),
+  wallAlongX(bendFar + wallThickness / 2, loungeEntryRight, passageRight + wallThickness),
+  wallAlongZ(loungeEntryRight + wallThickness / 2, bendFar, loungeNorth),
+  wallAlongX(alcoveNorth - wallThickness / 2, rightEdge, alcoveEast),
+  wallAlongX(alcoveSouth + wallThickness / 2, rightEdge, alcoveEast),
+  wallAlongZ(alcoveEast, alcoveNorth - wallThickness, alcoveSouth + wallThickness),
+].map((wall) => ({ ...wall, h: passageHeight }));
 
 const desks = officeFurniture.filter(({ name }) => name === 'desk');
 const deskSections = deskRows.map((z) => {
@@ -178,8 +209,8 @@ const seatProps = deskSections.flatMap(({ z: rowZ, left, right }) =>
 const floorProps = [...storageProps, ...seatProps];
 
 const waterDispenser = {
-  x: restroom.x - 0.47,
-  z: -3, // corridor wall between the 2nd and 3rd desk rows, away from the entrance and zinga.k
+  x: alcoveWest + 1.25,
+  z: alcoveNorth + 0.58, // inside the left wall, with 0.25 m of clearance
   w: 0.66, d: 0.66, h: 1.67,
 };
 
@@ -189,8 +220,8 @@ const airPurifiers = deskSections.map(({ z, left }) => {
 });
 
 const loungeWalls = [
-  wallAlongX(loungeNorth, loungeWest, passageLeft),
-  wallAlongX(loungeNorth, passageRight, loungeEast),
+  wallAlongX(loungeNorth, loungeWest, loungeEntryLeft),
+  wallAlongX(loungeNorth, loungeEntryRight, loungeEast),
   wallAlongX(loungeSouth, loungeWest, loungeEast),
   wallAlongZ(loungeWest, loungeNorth, loungeSouth),
   { ...wallAlongZ(loungeEast, loungeNorth, loungeSouth), glass: true },
@@ -218,9 +249,10 @@ export const XMAS_DECOR = [...officeXmas, ...lounge.xmas];
 export const OFFICE_LAYOUT = {
   floor: officeFloor,
   corridor: officeCorridor,
-  floorExtensions: [passageFloor, ...lounge.floors],
+  floorExtensions: [...passageFloors, ...lounge.floors],
   lounge,
-  passage,
+  passages,
+  loungeEntrance,
   doors: officeDoors,
   walls: [...officeWalls, ...passageWalls, ...loungeWalls],
   furniture: [...officeFurniture, ...lounge.furniture, ...officeXmas],
@@ -249,7 +281,8 @@ export const CORRIDOR = scaledFootprint(officeCorridor);
 export const LOUNGE = scaledFootprint(loungeFloor);
 export const GROUND_LEVELS = lounge.floors.filter(({ y }) => y < 0)
   .map((surface) => ({ ...scaledFootprint(surface), y: surface.y * OFFICE_SCALE }));
-export const LOUNGE_PASSAGE = scaledSolid(passage);
+export const LOUNGE_PASSAGES = loungePassages.map(scaledSolid);
+export const WATER_ALCOVE = scaledSolid(alcove);
 export const MAP_HALF = Math.ceil(Math.max(loungeSouth, loungeEast, Math.abs(loungeWest)) * OFFICE_SCALE + 1);
 export const SPAWN = { ...scaledPoint(officeSpawn), r: officeSpawn.r * OFFICE_SCALE };
 export const OFFICE_DOORS = officeDoors.map((door) => ({
@@ -258,7 +291,7 @@ export const OFFICE_DOORS = officeDoors.map((door) => ({
 }));
 export const FURNITURE = OFFICE_LAYOUT.furniture.map((item) => ({ ...item, ...scaledSolid(item) }));
 export const COLLIDERS = [
-  ...OFFICE_LAYOUT.walls, passageCeiling, ...officeDoors.map(({ panel }) => panel), ...officeFurniture.filter(({ solid }) => solid),
+  ...OFFICE_LAYOUT.walls, ...passageCeilings, ...officeDoors.map(({ panel }) => panel), ...officeFurniture.filter(({ solid }) => solid),
   ...OFFICE_LAYOUT.deskPartitions, ...floorProps, waterDispenser, ...airPurifiers, ...lounge.featureSolids, ...lounge.furniture.filter(({ solid }) => solid),
 ].map(scaledSolid);
 export const PLATFORMS = [
