@@ -40,7 +40,7 @@ async function createView() {
     { position: [SPAWN.x - 3.2, 7.5, SPAWN.z + 7], target: [SPAWN.x - 1, 0.8, SPAWN.z - 4] },
     { position: [FLOOR.x + 8, 14, FLOOR.z + 15], target: [FLOOR.x - 3, 0.7, FLOOR.z - 3] },
     { position: [LOUNGE.x + 11, 12, LOUNGE.z + 11], target: [LOUNGE.x - 3, 0.7, LOUNGE.z - 2] },
-    { position: [signX + 1.5, 5, signZ - 20], target: [signX, 1.65, signZ - 1] },
+    { position: [signX + 4, 13, signZ - 32], target: [signX, 0.5, signZ - 11] },
   ];
   const buttons = Array.from(controls.querySelectorAll('button'));
 
