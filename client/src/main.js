@@ -372,7 +372,8 @@ const quizQ = quizEl.querySelector('.q');
 const quizChoices = quizEl.querySelector('.choices');
 const quizBar = quizEl.querySelector('.bar i');
 const noteEl = document.getElementById('note');
-const noteNames = noteEl.querySelector('ul');
+const noteTask = noteEl.querySelector('.note-task');
+const noteRoster = noteEl.querySelector('table');
 let quiz = null; // { id, deadline, answered }
 let noteTimer = 0;
 
@@ -381,16 +382,23 @@ function hideNote() {
   document.body.style.removeProperty('--note-h');
 }
 
-function note(title, body, observation = false, names = []) {
+function note(title, body, observation = false, { task, names = [] } = {}) {
   noteEl.classList.toggle('observation', observation);
   noteEl.querySelector('b').textContent = title;
   noteEl.querySelector('span').textContent = sentenceLines(body);
-  noteNames.replaceChildren(...names.map((name) => Object.assign(document.createElement('li'), { textContent: name })));
-  noteNames.hidden = names.length === 0;
+  noteTask.textContent = task ?? '';
+  noteTask.hidden = !task;
+  const rosterRows = noteRoster.tBodies[0];
+  rosterRows.replaceChildren();
+  for (let i = 0; i < names.length; i += 2) {
+    const row = rosterRows.insertRow();
+    for (const name of names.slice(i, i + 2)) row.insertCell().textContent = name;
+  }
+  noteRoster.hidden = names.length === 0;
   noteEl.hidden = false;
   document.body.style.setProperty('--note-h', `${noteEl.offsetHeight}px`); // the F pill sits above the note
   clearTimeout(noteTimer);
-  const readingLength = body.length + names.join(' ').length;
+  const readingLength = body.length + (task?.length ?? 0) + names.join(' ').length;
   noteTimer = setTimeout(hideNote, 4500 + Math.max(0, readingLength - 40) * 50);
 }
 
@@ -527,7 +535,7 @@ function inspect(id) {
     if (res.result === 'look') {
       if (Number.isInteger(res.score)) setScore(res.score);
       play('click');
-      note(res.title, res.text, true, res.names);
+      note(res.title, res.text, true, res);
     } else if (res.result === 'reward') {
       celebratePickup(res.score);
       note(res.title, res.text, true);
