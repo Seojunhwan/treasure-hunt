@@ -19,7 +19,7 @@
 
 ## 살펴볼 수 있는 사물
 
-책상 말고도 정수기(복도 오른쪽 짧은 통로 입구의 왼쪽), 냉장고 두 대, 라운지 거울, 컵 반납대 두 곳, 커피머신, 블렌더, 라운지 트리, 입구 트리, 통로 가운데로 밀려난 raiz.kim의 의자를 살펴볼 수 있다. 위치와 평소 문구, 크리스마스 라떼 힌트 사슬(`LATTE_CHAIN`)은 `shared/maps/office-objects.js` 한 곳에 있다. 리더 미션의 글자 카드(zinga.k·eddy.growth·scott.an 책상)와 정답 사물은 서버의 `LEADER_MISSION`(`server/game.js`)에서 정하고, 글자는 출발한 뒤 서버가 보내 책상 위에 그린다.
+책상 말고도 정수기(복도 오른쪽 짧은 통로 안의 왼쪽 벽에서 살짝 떨어진 자리), 냉장고 두 대, 라운지 거울, 컵 반납대 두 곳, 커피머신, 블렌더, 라운지 트리, 입구 트리, 통로 가운데로 밀려난 raiz.kim의 의자를 살펴볼 수 있다. 위치와 평소 문구, 크리스마스 라떼 힌트 사슬(`LATTE_CHAIN`)은 `shared/maps/office-objects.js` 한 곳에 있다. 리더 미션의 글자 카드(zinga.k·eddy.growth·scott.an 책상)와 정답 사물은 서버의 `LEADER_MISSION`(`server/game.js`)에서 정하고, 글자는 출발한 뒤 서버가 보내 책상 위에 그린다.
 
 ### 크리스마스 장식
 
@@ -43,7 +43,7 @@
 
 ## 둘러보기
 
-개발 서버의 `/office.html`에서 현재 사무실을 본다. `?view=passage`로 라운지 입구의 LED 테두리를 보고, `?view=mirror`로 기둥 거울의 반사를 확인할 수 있다. `?view=lounge`, `?view=desks`, `?view=entry`, `?view=window`(창가)로 다른 구역을 바로 열 수 있다. **보물 위치 보기**에는 초기 배치 후보 80곳이 표시된다. 응모권 쪽지 배치는 실제 게임에서 회차를 시작해 확인한다.
+개발 서버의 `/office.html`에서 현재 사무실을 본다. `?view=passage`로 라운지 입구의 세 줄 LED 테두리를 보고, `?view=mirror`로 기둥 거울의 반사를 확인할 수 있다. `?view=lounge`, `?view=desks`, `?view=entry`, `?view=window`(창가)로 다른 구역을 바로 열 수 있다. **보물 위치 보기**에는 초기 배치 후보 80곳이 표시된다. 응모권 쪽지 배치는 실제 게임에서 회차를 시작해 확인한다.
 
 별도로 사무실 화면만 실행하려면 프로젝트 루트에서 `python3 scripts/preview-office.py`를 실행하고 `http://127.0.0.1:8766/office.html`을 연다. 이 경우 Three.js를 CDN에서 불러오므로 인터넷 연결이 필요하다.
 
