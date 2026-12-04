@@ -126,13 +126,16 @@ function addPassageFinishes(parent, passages, entrance) {
 
   const channel = new THREE.MeshBasicMaterial({ color: 0x958a78 });
   const light = new THREE.MeshBasicMaterial({ color: 0xdffced, toneMapped: false });
-  const { x, z, w, h } = entrance;
-  const threshold = z - 0.12;
-  for (const [material, band, inset] of [[channel, 0.15, 0.018], [light, 0.063, 0.023]]) {
-    panel(w - 2 * inset, band, material, x, inset, threshold, -Math.PI / 2);
-    panel(w - 2 * inset, band, material, x, h - inset, threshold, Math.PI / 2);
-    panel(band, h - 2 * inset, material, x - w / 2 + inset, h / 2, threshold, 0, Math.PI / 2);
-    panel(band, h - 2 * inset, material, x + w / 2 - inset, h / 2, threshold, 0, -Math.PI / 2);
+  const { x, z, w, d, h } = entrance;
+  const ringCount = 3;
+  for (let i = 1; i <= ringCount; i++) {
+    const ringZ = z - d / 2 + i * d / (ringCount + 1);
+    for (const [material, band, inset] of [[channel, 0.15, 0.018], [light, 0.063, 0.023]]) {
+      panel(w - 2 * inset, band, material, x, inset, ringZ, -Math.PI / 2);
+      panel(w - 2 * inset, band, material, x, h - inset, ringZ, Math.PI / 2);
+      panel(band, h - 2 * inset, material, x - w / 2 + inset, h / 2, ringZ, 0, Math.PI / 2);
+      panel(band, h - 2 * inset, material, x + w / 2 - inset, h / 2, ringZ, 0, -Math.PI / 2);
+    }
   }
 }
 

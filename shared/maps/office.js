@@ -95,10 +95,11 @@ const alcoveEast = alcoveWest + 3.3;
 const span = (left, right, near, far) => ({
   x: (left + right) / 2, z: (near + far) / 2, w: right - left, d: far - near, h: passageHeight,
 });
+const loungeEntrance = span(loungeEntryLeft, loungeEntryRight, bendFar, loungeNorth);
 const loungePassages = [
   span(passageLeft, passageRight, passageNorth, bendNear),
   span(loungeEntryLeft, passageRight, bendNear, bendFar),
-  span(loungeEntryLeft, loungeEntryRight, bendFar, loungeNorth),
+  loungeEntrance,
 ];
 const alcove = span(alcoveWest, alcoveEast, alcoveNorth, alcoveSouth);
 const passages = [...loungePassages, alcove];
@@ -208,8 +209,8 @@ const seatProps = deskSections.flatMap(({ z: rowZ, left, right }) =>
 const floorProps = [...storageProps, ...seatProps];
 
 const waterDispenser = {
-  x: restroom.x - 0.47,
-  z: alcoveNorth - 0.65, // left of the alcove when facing it from the office
+  x: alcoveWest + 1.25,
+  z: alcoveNorth + 0.58, // inside the left wall, with 0.25 m of clearance
   w: 0.66, d: 0.66, h: 1.67,
 };
 
@@ -251,7 +252,7 @@ export const OFFICE_LAYOUT = {
   floorExtensions: [...passageFloors, ...lounge.floors],
   lounge,
   passages,
-  loungeEntrance: { x: loungeEntryX, z: loungeNorth, w: passageWidth, h: passageHeight },
+  loungeEntrance,
   doors: officeDoors,
   walls: [...officeWalls, ...passageWalls, ...loungeWalls],
   furniture: [...officeFurniture, ...lounge.furniture, ...officeXmas],

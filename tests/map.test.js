@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import {
-  COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGES, WATER_ALCOVE, MAP_HALF, OFFICE_DOORS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
+  COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGES, WATER_ALCOVE, MAP_HALF, OFFICE_DOORS, OFFICE_OBJECTS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
   TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR,
 } from '../shared/map.js';
 import { resolveCollision, lineOfSight, ceilingAt, groundHeight } from '../shared/collision.js';
@@ -112,10 +112,22 @@ test('the covered passage turns between the offset office entrance and centered 
   expect(canStand(LOUNGE.x, LOUNGE.z + LOUNGE.d / 2)).toBe(false);
 });
 
-test('the dispenser sits left of the short, capped side passage', () => {
-  expect(OFFICE_LAYOUT.waterDispenser.z * OFFICE_SCALE).toBeLessThan(WATER_ALCOVE.z - WATER_ALCOVE.d / 2);
-  for (let x = SPAWN.x; x < WATER_ALCOVE.x; x += CELL) expect(canStand(x, WATER_ALCOVE.z)).toBe(true);
+test('the dispenser is inside the short passage with room to use it from the aisle', () => {
+  const { x, z, w, d } = OFFICE_LAYOUT.waterDispenser;
+  const west = (x - w / 2) * OFFICE_SCALE;
+  const east = (x + w / 2) * OFFICE_SCALE;
+  const north = (z - d / 2) * OFFICE_SCALE;
+  expect(west).toBeGreaterThan(WATER_ALCOVE.x - WATER_ALCOVE.w / 2);
+  expect(east).toBeLessThan(WATER_ALCOVE.x + WATER_ALCOVE.w / 2);
+  expect(north - (WATER_ALCOVE.z - WATER_ALCOVE.d / 2)).toBeCloseTo(0.25 * OFFICE_SCALE);
+  expect((z + d / 2) * OFFICE_SCALE).toBeLessThan(WATER_ALCOVE.z);
+  for (let pathX = SPAWN.x; pathX < WATER_ALCOVE.x; pathX += CELL) expect(canStand(pathX, WATER_ALCOVE.z)).toBe(true);
   expect(canStand(WATER_ALCOVE.x + WATER_ALCOVE.w / 2, WATER_ALCOVE.z)).toBe(false);
+
+  const target = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
+  expect(canStand(target.x, WATER_ALCOVE.z)).toBe(true);
+  expect(WATER_ALCOVE.z - target.z).toBeLessThan(target.reach);
+  expect(lineOfSight([target.x, 1.2, WATER_ALCOVE.z], [target.x, target.y, target.z])).toBe(true);
 });
 
 test('the sunken lounge has walkable steps on all sides and two routes around each divider', () => {
