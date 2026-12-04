@@ -24,7 +24,7 @@ export async function buildOfficeWorld(scene, mergeStatic) {
 }
 
 async function buildArchitecture(scene, mergeStatic) {
-  const { floor: mainFloor, corridor, floorExtensions, passage, doors, walls: wallLayout, furniture } = OFFICE_LAYOUT;
+  const { floor: mainFloor, corridor, floorExtensions, passages, doors, walls: wallLayout, furniture } = OFFICE_LAYOUT;
   // Evening ceiling light: a little dimmer and warmer so the room sits with the night outside.
   scene.add(new THREE.HemisphereLight(0xffeed6, 0x6f7a86, 1.4));
   const sun = new THREE.DirectionalLight(0xffe8c8, 1.0);
@@ -87,7 +87,7 @@ async function buildArchitecture(scene, mergeStatic) {
       block({ x: wall.x + (alongX ? offset : 0), z: wall.z + (alongX ? 0 : offset), w: alongX ? 0.07 : wall.w, d: alongX ? wall.d : 0.07, h: wall.h - sill }, trim, sill + (wall.h - sill) / 2);
     }
   }
-  addPassageLights(statics, passage);
+  for (const passage of passages) addPassageLights(statics, passage);
 
   for (const door of doors) {
     const { x, z, width, height, panel, axis } = door;

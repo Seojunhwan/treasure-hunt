@@ -1,11 +1,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FLOOR, LOUNGE, LOUNGE_PASSAGE } from '../../../shared/maps/office.js';
+import { FLOOR, LOUNGE, LOUNGE_PASSAGES, WATER_ALCOVE } from '../../../shared/maps/office.js';
 
 // The office sits on a high floor: the town is this far below the floor.
 export const STREET_Y = -60;
 const BAY = 3; // one window per 3 x 3.4 m of facade
 const STOREY = 3.4;
+const floorPlates = [FLOOR, ...LOUNGE_PASSAGES, WATER_ALCOVE, LOUNGE];
+
+function windowSector(x, z) {
+  const west = FLOOR.x - FLOOR.w / 2 - x;
+  const north = FLOOR.z - FLOOR.d / 2 - z;
+  const east = x - (LOUNGE.x + LOUNGE.w / 2);
+  if (east > 0 && z >= LOUNGE.z - LOUNGE.d / 2 - east * 0.8 &&
+      z <= LOUNGE.z + LOUNGE.d / 2 + east * 0.8) return 'lounge-east';
+  if (west > 0 && z <= FLOOR.z + FLOOR.d / 2 + west * 0.8 && west >= north) return 'office-west';
+  if (north > 0 && Math.abs(x - FLOOR.x) <= FLOOR.w / 2 + north * 0.9) return 'office-north';
+  return null;
+}
 
 // 8 x 8 window bays, some lit. The corner pixel is wall colour so roofs (uv 0,0) stay dark.
 function windowTexture(rand) {
@@ -43,27 +55,34 @@ function seeded(seed) {
 export function addNightCity(scene) {
   const rand = seeded(20261210);
   const center = new THREE.Vector2(FLOOR.x, (FLOOR.z - FLOOR.d / 2 + LOUNGE.z + LOUNGE.d / 2) / 2);
-  const ours = [FLOOR, LOUNGE_PASSAGE, LOUNGE];
-  const blocks = [];
-  const roofs = [];
-  const lamps = [];
+  const districts = new Map();
+  const tower = [];
+
+  function district(x, z) {
+    const sector = windowSector(x, z);
+    if (!sector) return null;
+    if (!districts.has(sector)) districts.set(sector, { blocks: [], roofs: [], lamps: [] });
+    return districts.get(sector);
+  }
 
   // our own tower, straight down from each floor plate; its top stays under the sunken lounge floor
   const top = -1.4;
-  for (const { x, z, w, d } of ours) blocks.push(facade(w, top - STREET_Y, d, x, (STREET_Y + top) / 2, z));
+  for (const { x, z, w, d } of floorPlates) tower.push(facade(w, top - STREET_Y, d, x, (STREET_Y + top) / 2, z));
 
   // low snowy houses on a street grid
   const GRID = 22;
   for (let gx = -11; gx <= 11; gx++) for (let gz = -11; gz <= 11; gz++) {
     const x = center.x + gx * GRID, z = center.y + gz * GRID;
     if (Math.hypot(x - center.x, z - center.y) > 250) continue;
-    lamps.push(x - GRID / 2, STREET_Y + 0.6, z - GRID / 2);
+    district(x - GRID / 2, z - GRID / 2)?.lamps.push(x - GRID / 2, STREET_Y + 0.6, z - GRID / 2);
     for (const [dx, dz] of [[-4.5, -4.5], [4.5, -4.5], [-4.5, 4.5], [4.5, 4.5]]) {
       if (rand() < 0.2) continue;
       const w = 5 + rand() * 3.5, d = 5 + rand() * 3.5, h = 4 + rand() * (rand() < 0.15 ? 18 : 7);
       const bx = x + dx, bz = z + dz;
-      blocks.push(facade(w, h, d, bx, STREET_Y + h / 2, bz));
-      roofs.push(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3).translate(bx, STREET_Y + h + 0.17, bz));
+      const zone = district(bx, bz);
+      if (!zone) continue;
+      zone.blocks.push(facade(w, h, d, bx, STREET_Y + h / 2, bz));
+      zone.roofs.push(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3).translate(bx, STREET_Y + h + 0.17, bz));
     }
   }
 
@@ -73,13 +92,16 @@ export function addNightCity(scene) {
     const r = 175 + rand() * 60;
     const w = 14 + rand() * 14, d = 14 + rand() * 14, h = -STREET_Y - 22 + rand() * 34;
     const x = center.x + Math.cos(a) * r, z = center.y + Math.sin(a) * r;
-    blocks.push(facade(w, h, d, x, STREET_Y + h / 2, z));
-    roofs.push(new THREE.BoxGeometry(w, 0.5, d).translate(x, STREET_Y + h + 0.25, z));
+    const zone = district(x, z);
+    if (!zone) continue;
+    zone.blocks.push(facade(w, h, d, x, STREET_Y + h / 2, z));
+    zone.roofs.push(new THREE.BoxGeometry(w, 0.5, d).translate(x, STREET_Y + h + 0.25, z));
   }
 
   const city = new THREE.Group();
-  city.add(new THREE.Mesh(mergeGeometries(blocks), new THREE.MeshBasicMaterial({ map: windowTexture(rand) })));
-  city.add(new THREE.Mesh(mergeGeometries(roofs), new THREE.MeshBasicMaterial({ color: 0xb9c3dc })));
+  const facadeMaterial = new THREE.MeshBasicMaterial({ map: windowTexture(rand) });
+  const roofMaterial = new THREE.MeshBasicMaterial({ color: 0xb9c3dc });
+  city.add(new THREE.Mesh(mergeGeometries(tower), facadeMaterial));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x7d87a8 }));
   ground.position.set(center.x, STREET_Y, center.y);
@@ -92,11 +114,18 @@ export function addNightCity(scene) {
   grad.addColorStop(1, 'rgba(255,200,120,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  const lampGeo = new THREE.BufferGeometry();
-  lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
-  city.add(new THREE.Points(lampGeo, new THREE.PointsMaterial({
+  const lampMaterial = new THREE.PointsMaterial({
     map: new THREE.CanvasTexture(glow), size: 3.2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  })));
+  });
+  for (const { blocks, roofs, lamps } of districts.values()) {
+    if (blocks.length) city.add(new THREE.Mesh(mergeGeometries(blocks), facadeMaterial));
+    if (roofs.length) city.add(new THREE.Mesh(mergeGeometries(roofs), roofMaterial));
+    if (lamps.length) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
+      city.add(new THREE.Points(geometry, lampMaterial));
+    }
+  }
   for (const o of city.children) { o.updateMatrix(); o.matrixAutoUpdate = false; }
   scene.add(city);
   return city;
@@ -104,5 +133,5 @@ export function addNightCity(scene) {
 
 // Snow belongs outside: a flake over any floor plate is hidden.
 export function isIndoors(x, z) {
-  return [FLOOR, LOUNGE_PASSAGE, LOUNGE].some((r) => Math.abs(x - r.x) < r.w / 2 + 0.3 && Math.abs(z - r.z) < r.d / 2 + 0.3);
+  return floorPlates.some((r) => Math.abs(x - r.x) < r.w / 2 + 0.3 && Math.abs(z - r.z) < r.d / 2 + 0.3);
 }
