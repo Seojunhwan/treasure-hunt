@@ -82,10 +82,10 @@ views.forEach((button) => button.onclick = () => {
     avatar.root.position.copy(officePoint(x + 0.68, 0, face - 2.6));
     avatar.root.rotation.y = Math.PI - 0.3;
   } else if (zone === 'passage') {
-    const { x, z, h } = OFFICE_LAYOUT.loungeEntrance;
+    const { x, z, d, h } = OFFICE_LAYOUT.loungeEntrance;
     destination = {
       target: officePoint(x, h / 2, z),
-      pos: officePoint(x, h / 2, z - 5.4),
+      pos: officePoint(x, h / 2, z - d / 2 - 1.4),
     };
   } else if (zone === 'entry') {
     destination = {

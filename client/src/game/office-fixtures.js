@@ -55,7 +55,6 @@ function waterDispenser({ x, z, w, d, h }) {
   cap.position.y = h - 0.05;
   group.add(bottle, cap);
   group.position.set(x, 0, z);
-  group.rotation.y = -Math.PI / 2;
   return group;
 }
 
