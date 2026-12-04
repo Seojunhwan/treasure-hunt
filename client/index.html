@@ -193,6 +193,10 @@
       background: rgba(251,243,226,.94); color: var(--ink); font-size: 14px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; animation: rise .3s ease-out; }
     #note b { display: block; font-weight: 400; color: var(--red); margin-bottom: 2px; } /* title on its own line */
     #note span { display: block; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+    #note.observation:has(ul:not([hidden])) { box-sizing: border-box; width: min(520px, calc(100% - 24px)); max-width: none; }
+    #note ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 20px;
+      margin: 8px 0 0; padding: 7px 0 0; border-top: 1px solid #d8c5a5; list-style-position: inside; line-height: 1.2; }
+    #note li { min-width: 0; overflow-wrap: anywhere; }
     @keyframes rise { from { transform: translate(-50%, 12px); opacity: 0; } }
 
     #rotate { display: none; z-index: 10; background: var(--night); font-size: 20px; }
@@ -221,7 +225,7 @@
   <button id="jump" type="button" aria-label="점프"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="currentColor"/></svg>점프</button>
   <button id="pickup" type="button" hidden><span>열기</span><kbd>F</kbd></button>
   <button id="guide-btn" type="button" hidden>게임 방법</button>
-  <div id="note" role="status" hidden><b></b><span></span></div>
+  <div id="note" role="status" hidden><b></b><span></span><ul hidden></ul></div>
 
   <section id="leader-dialog" class="card leader-card" role="dialog" aria-labelledby="leader-name" aria-describedby="leader-line" hidden>
     <h2 id="leader-name"><span></span><small>리더 NPC</small></h2>

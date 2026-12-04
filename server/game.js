@@ -199,7 +199,7 @@ export const DAISY_DESKS = [
   'gregory.en', 'chloe.roh', 'silver.hs', 'flo.in', 'sera.pin',
   'rosa.rosie', 'sena.rita', 'py.lee', 'xia.lala', 'jacob.ey',
 ];
-const daisyNote = '메모가 있다. “이 자리들을 둘러보고 다시 와요.”\n' + DAISY_DESKS.join(' · ');
+const daisyNote = '데이지가 남긴 명단이다.\n“다들 책상에 뭘 두고 갔을까요? 한 바퀴 돌고 여기서 봐요.”';
 const daisyVisits = (desks) => DAISY_DESKS.filter((id) => desks.has(id)).length;
 const ninaSearch = [
   DESK_INTERACTIONS.find(({ id }) => id === NINA)?.line ?? '곰 인형이 모니터 쪽을 보고 앉아 있다.',
@@ -268,7 +268,7 @@ export function inspectOffice(state, player, id, now) {
     case DAISY:
       return daisySeen && daisyVisits(progress.desks) === DAISY_DESKS.length
         ? reward('데이지가 열 자리를 둘러본 사람을 위해 응모권을 남겨 뒀다.')
-        : look(daisyNote);
+        : { ...look(daisyNote), names: DAISY_DESKS };
     case WANGMIN: {
       const lines = player.name === WANGMIN ? [wangminWelcome, ...wangminLines] : wangminLines;
       return look(lines[Math.min(progress.wangminVisits++, lines.length - 1)]);

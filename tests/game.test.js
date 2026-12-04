@@ -393,7 +393,8 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep desks, repeat, and u
   expect(inspect(a, 'dion.ho').result).toBe('look');
   expect(inspect(a, DAISY_DESKS[0]).result).toBe('look');
   const daisy = inspect(a, 'daisy.dani');
-  expect(DAISY_DESKS.every((id) => daisy.text.includes(id))).toBe(true);
+  expect(daisy).toMatchObject({ result: 'look', names: DAISY_DESKS });
+  expect(daisy.text).toContain('데이지가 남긴 명단');
   expect(inspect(a, DAISY_DESKS[0]).result).toBe('look');
   expect(inspect(a, 'benny.ahn').result).toBe('look');
   for (const id of DAISY_DESKS.slice(1, -1)) expect(inspect(a, id).result).toBe('look');
