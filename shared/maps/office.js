@@ -346,11 +346,4 @@ export const DESK_INTERACTIONS = deskPositions.map(({ x, z, side, seatRow, seatC
   };
 });
 
-const cdragonDesk = DESK_INTERACTIONS.find(({ id }) => id === 'cdragon.cd');
-export const CDRAGON = {
-  id: 'cdragon', name: 'cdragon.cd', variant: 'male-b',
-  // beside the desk's end toward the central aisle, so the seat aisle behind the desk stays clear
-  x: cdragonDesk.x - 1.5, z: cdragonDesk.z + cdragonDesk.side * 1.6,
-  ry: cdragonDesk.side > 0 ? Math.PI : 0,
-  y: 1.2, reach: 2.6,
-};
+export const ZINGA = { x: SPAWN.x + 0.9, y: 0, z: SPAWN.z - 2.7 };

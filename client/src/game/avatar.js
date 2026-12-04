@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { load } from './kit.js';
 
 export const VARIANTS = [
   'female-a', 'female-b', 'female-c', 'female-d', 'female-e', 'female-f',
@@ -19,23 +20,7 @@ function loadVariant(v) {
 
 export const variantFor = (id) => VARIANTS[parseInt(id.slice(0, 6), 16) % VARIANTS.length];
 
-// Returns immediately; the model pops in when loaded. root faces -z at rotation 0 (game convention).
-// Santa hat, sized for a head about `r` wide. Built with its brim at y = 0.
-function santaHat(r) {
-  const hat = new THREE.Group();
-  const red = new THREE.MeshLambertMaterial({ color: 0xc8243a });
-  const white = new THREE.MeshLambertMaterial({ color: 0xfbf6ee });
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 1.2, r * 1.6, 12), red);
-  cone.position.set(0, r * 0.75, 0);
-  cone.rotation.z = -0.35; // the tip flops to one side
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.2, r * 0.24, 6, 16), white);
-  brim.rotation.x = Math.PI / 2;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 8, 6), white);
-  pom.position.set(r * 0.55, r * 1.5, 0);
-  hat.add(cone, brim, pom);
-  return hat;
-}
-
+// Returns immediately; the model pops in when loaded. The root faces -z.
 export function createAvatar(variant, { scale = 1, hat = false } = {}) {
   const root = new THREE.Group();
   let mixer = null, actions = {}, current = null, onceAction = null, air = null;
@@ -65,15 +50,22 @@ export function createAvatar(variant, { scale = 1, hat = false } = {}) {
       // ride the head bone so the hat follows the idle bob
       root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(model);
-      const size = box.getSize(new THREE.Vector3());
-      let head = null;
-      model.traverse((o) => { if (!head && o.isBone && /head/i.test(o.name)) head = o; });
-      const h = santaHat(size.y * 0.19);
-      const anchor = head ?? root;
-      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - size.y * 0.03, (box.min.z + box.max.z) / 2);
-      root.add(h);
-      h.position.copy(root.worldToLocal(top.clone()));
-      if (head) anchor.attach(h);
+      const head = model.getObjectByName('Head') ?? model.getObjectsByProperty('isBone', true)
+        .find((bone) => /head/i.test(bone.name));
+      const mount = new THREE.Group();
+      const center = box.getCenter(new THREE.Vector3());
+      const fitScale = scale / 1.5;
+      mount.position.copy(root.worldToLocal(new THREE.Vector3(
+        center.x, box.max.y - 0.125 * fitScale, center.z + 0.03 * fitScale,
+      )));
+      root.add(mount);
+      head?.attach(mount);
+      load('grab3d', 'santa-hat').then((asset) => {
+        const factor = 1.41 / 0.252 * fitScale;
+        asset.scale.set(factor, factor * 0.78, factor);
+        asset.position.x = 0.03292 * factor;
+        mount.add(asset);
+      }).catch((error) => console.error('산타 모자를 불러오지 못했습니다.', error));
     }
   });
   return {

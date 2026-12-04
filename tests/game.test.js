@@ -9,7 +9,7 @@ import { validateQuestions } from '../server/questions.js';
 
 const T0 = 1_000_000;
 const MIN15 = 15 * 60 * 1000;
-const { SPAWN, TREASURE_SPOTS, PICKUP_TREASURE_SPOTS, NOTE_TREASURE_SPOTS, DESK_INTERACTIONS, CDRAGON, OFFICE_OBJECTS } = map;
+const { SPAWN, TREASURE_SPOTS, PICKUP_TREASURE_SPOTS, NOTE_TREASURE_SPOTS, DESK_INTERACTIONS, ZINGA, OFFICE_OBJECTS } = map;
 const QS = (n = MIN_QUESTIONS) => Array.from({ length: n }, (_, i) => ({ id: 'q' + i, q: '문제 ' + i, choices: ['가', '나', '다'], answer: i % 3, explain: '설명 ' + i }));
 const createGame = (n) => create(MIN15, QS(n));
 
@@ -366,26 +366,20 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('wangmin.j seat: lines in order, last one repe
   expect(inspect(a, 'wangmin.j', T0 + 6000).text).toBe(texts[0].text);
 });
 
-test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep NPC rewards, repeat, and unique seat progress per player', () => {
+test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep desks, repeat, and unique seat progress per player', () => {
   const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
   const a = join(g, { name: 'A' }, T0).player;
   const b = join(g, { name: 'B' }, T0).player;
   const inspect = (player, id, now = T0 + 1000) => {
-    const target = id === CDRAGON.id ? CDRAGON : DESK_INTERACTIONS.find((desk) => desk.id === id);
+    const target = DESK_INTERACTIONS.find((desk) => desk.id === id);
     Object.assign(player, { x: target.x, y: 0, z: target.z + (target.side ?? 1) * 2.1 });
     return inspectOffice(g, player, id, now);
   };
   expect(inspect(a, 'benny.ahn').result).toBe('invalid');
-  expect(inspect(a, CDRAGON.id).result).toBe('invalid');
   start(g, T0);
   expect(inspectOffice(g, b, 'dion.ho', T0 + 1000).result).toBe('far');
-  expect(inspectOffice(g, b, CDRAGON.id, T0 + 1000).result).toBe('far');
-  expect(inspect(a, 'benny.ahn').result).toBe('look');
-  expect(inspect(a, CDRAGON.id)).toMatchObject({ result: 'reward', title: 'cdragon.cd', score: 1 });
-  expect(inspect(join(g, { token: a.token }, T0 + 1200).player, CDRAGON.id, T0 + 1200))
-    .toMatchObject({ result: 'dialogue', score: 1 });
+  expect(inspectOffice(g, b, 'cdragon', T0 + 1000).result).toBe('invalid');
   expect(b.score).toBe(0);
-  expect(inspect(b, CDRAGON.id)).toMatchObject({ result: 'reward', score: 1 });
   expect(inspect(a, 'benny.ahn').result).toBe('look');
   expect(inspect(a, 'cdragon.cd')).toMatchObject({ result: 'look', title: 'cdragon.cd의 자리' });
 
@@ -393,7 +387,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep NPC rewards, repeat,
   expect(steps.every(({ result }) => result === 'look')).toBe(true);
   expect(new Set(steps.map(({ text }) => text)).size).toBe(4);
   expect(inspect(b, 'dion.ho').text).toBe(steps[0].text);
-  expect(inspect(join(g, { token: a.token }, T0 + 2000).player, 'dion.ho')).toMatchObject({ result: 'reward', score: 2 });
+  expect(inspect(join(g, { token: a.token }, T0 + 2000).player, 'dion.ho')).toMatchObject({ result: 'reward', score: 1 });
   expect(inspect(a, 'dion.ho').result).toBe('look');
 
   expect(inspect(a, 'daisy.dani').text).toContain(`(4/${DESK_INTERACTIONS.length})`);
@@ -401,7 +395,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep NPC rewards, repeat,
     if (id !== 'daisy.dani') expect(inspect(a, id).result).toBe('look');
   }
   expect(inspect(b, 'daisy.dani').result).toBe('look');
-  expect(inspect(a, 'daisy.dani')).toMatchObject({ result: 'reward', score: 3 });
+  expect(inspect(a, 'daisy.dani')).toMatchObject({ result: 'reward', score: 2 });
   expect(inspect(a, 'daisy.dani').result).toBe('look');
   expect(inspect(a, 'daisy.dani', g.endsAt).result).toBe('invalid');
   reset(g);
@@ -412,7 +406,6 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('office interactions keep NPC rewards, repeat,
     title: 'pebble.stone의 자리', text: '청소가 조금 필요해 보인다.',
   });
   expect(a.score).toBe(0);
-  expect(inspect(a, CDRAGON.id, T0 + 6000)).toMatchObject({ result: 'reward', score: 1 });
 });
 
 test('ranking: score desc, tie goes to who got there first, zero scores hidden', () => {
@@ -627,11 +620,11 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   const a = join(g, { name: 'A' }, T0).player;
   start(g, T0);
   const m = () => Object.fromEntries(personalMissions(g, a).map((x) => [x.id, x]));
-  expect(personalMissions(g, a)).toHaveLength(6);
+  expect(personalMissions(g, a)).toHaveLength(5);
   expect(Object.values(m()).every(({ open, done }) => !open && !done)).toBe(true);
   expect(m().latte.hint).toContain('라운지 거울');
 
-  const inspect = (id) => { const t = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS, CDRAGON].find((x) => x.id === id); standAt(a, t); return inspectOffice(g, a, id, T0 + 1000); };
+  const inspect = (id) => { const t = [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((x) => x.id === id); standAt(a, t); return inspectOffice(g, a, id, T0 + 1000); };
   inspect('dion.ho');
   expect(m().dion.open).toBe(false); // one look could be anything
   inspect('dion.ho');
@@ -650,10 +643,20 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   inspect(OFFICE_OBJECTS.find(({ kind }) => kind === 'mirror').id);
   expect(m().latte).toMatchObject({ open: true, progress: '재료 0/3' });
 
-  inspect(CDRAGON.id);
-  expect(m().cdragon).toMatchObject({ open: true, done: true });
   expect(m()['lounge-note'].done).toBe(false);
   const personal = g.treasures.findIndex((t) => !t.shared);
   a.collected.add(personal);
   expect(m()['lounge-note']).toMatchObject({ open: true, done: true });
+});
+
+test('players stop at the shared leader position and can approach around the side', () => {
+  const g = createGame();
+  const p = join(g, { name: 'walker' }, T0).player;
+  Object.assign(p, { x: ZINGA.x, z: ZINGA.z + 1, y: 0 });
+  expect(move(g, p, { x: ZINGA.x, z: ZINGA.z - 1, ry: 0 }, T0 + 1000)).toBe(true);
+  expect(p.z).toBeCloseTo(ZINGA.z + 2 * PLAYER_RADIUS);
+  expect(move(g, p, { x: ZINGA.x - 1, z: p.z, ry: 0 }, T0 + 2000)).toBe(true);
+  expect(p.x).toBeCloseTo(ZINGA.x - 1);
+  expect(move(g, p, { x: p.x, z: ZINGA.z - 1, ry: 0 }, T0 + 3000)).toBe(true);
+  expect(p.z).toBeCloseTo(ZINGA.z - 1);
 });
