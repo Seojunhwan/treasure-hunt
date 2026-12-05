@@ -220,6 +220,9 @@ export const DAISY_DESKS = [
   'rosa.rosie', 'sena.rita', 'py.lee', 'xia.lala', 'jacob.ey',
 ];
 const daisyVisits = (desks) => DAISY_DESKS.filter((id) => desks.has(id)).length;
+// The roster card daisy's desk shows; the mission panel can reopen it once the desk was seen.
+const DAISY_CARD = { title: `${DAISY}의 자리`, text: '데이지의 오늘 할 일이 적혀 있다.', task: '동료들 자리를 한 번씩 구경하고 돌아오기', names: DAISY_DESKS };
+const LEADER_NEXT = '세 글자를 맞추면 어떤 물건 이름이 될까?';
 const ninaSearch = [
   DESK_INTERACTIONS.find(({ id }) => id === NINA)?.line ?? '곰 인형이 모니터 쪽을 보고 앉아 있다.',
   '곰 인형 발밑에 접힌 종이 귀퉁이가 보인다.',
@@ -277,7 +280,8 @@ export function inspectOffice(state, player, id, now) {
   if (progress.rewards.has(id)) return { result: 'look', title, text: '여기서 찾은 보물은 이미 챙겼다.', score: player.score };
   if (cards.has(id)) {
     progress.cards.add(id);
-    const card = `책상 위 글자 카드에는 큼직하게 「${cards.get(id)}」. (리더 카드 ${progress.cards.size}/${cards.size})`;
+    const all = progress.cards.size === cards.size;
+    const card = `책상 위 글자 카드에는 큼직하게 「${cards.get(id)}」. (리더 카드 ${progress.cards.size}/${cards.size})${all ? ` ${LEADER_NEXT}` : ''}`;
     return look(target.line ? `${target.line} ${card}` : card);
   }
 
@@ -287,11 +291,7 @@ export function inspectOffice(state, player, id, now) {
     case DAISY:
       return daisySeen && daisyVisits(progress.desks) === DAISY_DESKS.length
         ? reward('데이지가 열 자리를 둘러본 사람을 위해 응모권을 남겨 뒀다.')
-        : {
-          ...look('데이지의 오늘 할 일이 적혀 있다.'),
-          task: '동료들 자리를 한 번씩 구경하고 돌아오기',
-          names: DAISY_DESKS,
-        };
+        : { ...look(DAISY_CARD.text), task: DAISY_CARD.task, names: DAISY_CARD.names };
     case WANGMIN: {
       const lines = player.name === WANGMIN ? [wangminWelcome, ...wangminLines] : wangminLines;
       return look(lines[Math.min(progress.wangminVisits++, lines.length - 1)]);
@@ -307,15 +307,24 @@ export function inspectOffice(state, player, id, now) {
 
 // The player's own personal-ticket missions, for their HUD panel. A mission stays hidden (open: false)
 // until the player has found its starting point, so the panel doesn't spoil the puzzles.
+// Guides (roster, letters, latest hint) only while the mission is open and not done.
 const LATTE_RUMOR = '라운지 거울에 뭔가 끼워져 있다는 소문…';
+// The quoted note in a latte step, or its last sentence when it has none.
+const latteHint = (text) => /'([^']+)'/.exec(text)?.[1] ?? text.split(/(?<=[.!?])\s+/).at(-1);
 export function personalMissions(state, player) {
   const p = player.exploration ?? { desks: new Set(), rewards: new Set(), ninaVisits: 0, cards: new Set(), latte: 0 };
-  const mission = (id, name, done, open, progress = null) => ({ id, name, done, open: done || open, progress: done ? null : progress });
+  const mission = (id, name, done, open, progress = null, guide = {}) =>
+    ({ id, name, done, open: done || open, progress: done ? null : progress, ...(done || !open ? {} : guide) });
+  const latteDone = p.rewards.has('mission:latte');
   return [
     mission('nina', '니나 자리', p.rewards.has(NINA), p.ninaVisits >= 2),
-    mission('daisy', '데이지 자리', p.rewards.has(DAISY), p.desks.has(DAISY), `자리 ${daisyVisits(p.desks)}/${DAISY_DESKS.length}`),
-    mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`),
-    { ...mission('latte', '크리스마스 라떼', p.rewards.has('mission:latte'), p.latte > 0, `재료 ${Math.min(Math.max(p.latte - 1, 0), 3)}/3`), hint: LATTE_RUMOR },
+    mission('daisy', '데이지 자리', p.rewards.has(DAISY), p.desks.has(DAISY), `자리 ${daisyVisits(p.desks)}/${DAISY_DESKS.length}`, { roster: DAISY_CARD }),
+    mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`,
+      { letters: [...p.cards].map((id) => state.leaderMission.cards.get(id)) }),
+    {
+      ...mission('latte', '크리스마스 라떼', latteDone, p.latte > 0, `재료 ${Math.min(Math.max(p.latte - 1, 0), 3)}/3`),
+      ...(latteDone ? {} : { hint: p.latte > 0 ? latteHint(LATTE_CHAIN[p.latte - 1].text) : LATTE_RUMOR }),
+    },
   ];
 }
 

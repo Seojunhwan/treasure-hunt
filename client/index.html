@@ -50,6 +50,9 @@
     #missions li.closed { color: #9a8b78; letter-spacing: .1em; }
     #missions li.hint { flex-direction: column; gap: 0; }
     #missions li.hint small { letter-spacing: 0; font-style: italic; }
+    #missions li { flex-wrap: wrap; row-gap: 1px; }
+    #missions li .guide { flex-basis: 100%; font-style: italic; } /* letters, latest hint: own line under the name */
+    #missions li button { padding: 1px 8px; border: 1px solid var(--paper-edge); border-radius: 6px; background: #fff; color: var(--ink); font: 13px var(--display); cursor: pointer; }
     body.lobby #missions { display: none; }
 
     /* --- top-center: hanging timer sign --- */
