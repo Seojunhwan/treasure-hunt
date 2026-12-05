@@ -38,7 +38,7 @@
     #score svg { width: 22px; height: 22px; }
     #score b { font-weight: 400; font-size: 24px; line-height: 1; min-width: 1ch; }
     /* personal missions: a fold-out list under the ticket tag */
-    #missions { position: fixed; z-index: 2; top: calc(var(--top) + 76px); left: var(--left); min-width: 190px; max-width: 260px; padding: 7px 12px; border-radius: 10px;
+    #missions { position: fixed; z-index: 2; top: calc(var(--top) + 76px); left: var(--left); min-width: 190px; max-width: 220px; padding: 7px 12px; border-radius: 10px;
       background: rgba(251,243,226,.92); color: var(--ink); font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
     #missions summary { cursor: pointer; font: 16px var(--display); list-style: none; display: flex; justify-content: space-between; gap: 10px; }
     #missions summary::after { content: '▾'; color: #8a7a66; }
@@ -49,7 +49,7 @@
     #missions li.done { color: var(--pine); }
     #missions li.closed { color: #9a8b78; letter-spacing: .1em; }
     #missions li.hint { flex-direction: column; gap: 0; }
-    #missions li.hint small { letter-spacing: 0; font-style: italic; }
+    #missions li.hint small { letter-spacing: 0; font-style: italic; max-width: 13em; word-break: keep-all; } /* wrap the rumor so its "…" never reads as cut off */
     #missions li { flex-wrap: wrap; row-gap: 1px; }
     #missions li .guide { flex-basis: 100%; font-style: italic; } /* letters, latest hint: own line under the name */
     #missions li button { padding: 1px 8px; border: 1px solid var(--paper-edge); border-radius: 6px; background: #fff; color: var(--ink); font: 13px var(--display); cursor: pointer; }
@@ -144,6 +144,8 @@
       clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); }
     #result .rank { font-size: 64px; line-height: 1; color: var(--red); margin-top: 6px; }
     #result .mine { font-size: 22px; margin-top: 4px; }
+    #result .split { font: 16px var(--display); color: var(--ink); margin-top: 4px; }
+    #result .split:empty { display: none; }
     #result .sub { font: 15px var(--display); color: #7c6a52; margin-top: 10px; }
 
     /* --- quiz --- */
@@ -286,7 +288,7 @@
   </div>
 
   <div id="result" class="sheet" role="status" hidden>
-    <div class="card"><div class="title">게임 종료</div><div class="rank"></div><div class="mine"></div><div class="sub">큰 화면에서 전체 순위를 확인하세요</div></div>
+    <div class="card"><div class="title">게임 종료</div><div class="rank"></div><div class="mine"></div><div class="split"></div><div class="sub">큰 화면에서 전체 순위를 확인하세요</div></div>
   </div>
 
   <form id="join" class="sheet" hidden>

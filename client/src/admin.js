@@ -94,13 +94,14 @@ socket.on('world:state', (s) => {
     : PHASE[s.phase];
   $('phase').className = 'ribbon ' + s.phase;
   $('sign').classList.toggle('urgent', s.phase === 'playing' && s.remainingMs <= 60_000);
-  $('count').textContent = `${s.players.length}명 접속 중 · 휴대폰으로 접속하세요`;
+  $('count').textContent = `${s.players.length}명 접속 중 · 노트북으로 접속하세요`;
   const personal = s.pickupCount > 0;
   const short = !personal && s.questionCount < minQuestions;
   $('start').disabled = s.phase !== 'waiting' || short;
   $('qlink').hidden = personal;
   $('qcount').hidden = personal;
   $('rank').classList.toggle('ticket-list', s.noteHunt);
+  $('copy').hidden = !s.noteHunt;
   $('board-title').textContent = s.noteHunt ? '참가자별 응모권' : '순위';
   if (s.noteHunt) {
     const list = s.ticketTotals ?? [];
@@ -111,6 +112,7 @@ socket.on('world:state', (s) => {
     $('final').hidden = true;
     const key = JSON.stringify(list);
     if (key !== lastRanking) { lastRanking = key; renderTickets(list); }
+    tickets = list;
     return;
   }
   if (personal) {
@@ -128,5 +130,13 @@ socket.on('world:state', (s) => {
 $('start').onclick = () => socket.emit('admin:start', (res) => { if (res?.error) alert(res.error); });
 $('reset').onclick = $('reset2').onclick = () => {
   const count = $('rank').classList.contains('ticket-list') ? '응모권' : '점수';
-  if (confirm(`${count}와 타이머를 초기화하고 모두 스폰 광장으로 돌려보낼까요?`)) socket.emit('admin:reset');
+  if (confirm(`${count === '응모권' ? '응모권과' : '점수와'} 타이머를 초기화하고 모두 시작 위치로 돌려보낼까요? 이번 회차 기록은 사라져요. 결과를 복사해 두었는지 확인하세요.`)) socket.emit('admin:reset');
+};
+
+// One "name<Tab>tickets" line per player: pastes straight into a spreadsheet.
+let tickets = [];
+$('copy').onclick = async () => {
+  await navigator.clipboard.writeText(tickets.map(({ name, tickets: n }) => `${name}\t${n}`).join('\n'));
+  $('copy').textContent = '복사했어요';
+  setTimeout(() => { $('copy').textContent = '결과 복사'; }, 1500);
 };

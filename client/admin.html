@@ -30,7 +30,7 @@
     #qr { flex: none; width: 13vw; height: 13vw; padding: .6vw; background: var(--paper); border-radius: 1vw; box-shadow: 0 .8vw 2vw rgba(0,0,0,.4); }
     #qr svg { width: 100%; height: 100%; }
     .join b { display: block; font: 2.4vw var(--display); color: var(--paper); }
-    .controls { display: flex; gap: 1vw; margin-top: 3vh; }
+    .controls { display: flex; gap: 1vw; margin-top: 3vh; white-space: nowrap; }
     .mini { font-size: 1.1vw; padding: .5vh 1vw; margin: .6vh .4vw 0 0; background: transparent; color: #c9d0e6; border: .15vw solid rgba(201,208,230,.5); }
     .mini.save { background: var(--gold); color: var(--ink); border-color: var(--gold); }
     #url-input { width: 28vw; font: 1.3vw var(--display); padding: .6vh .8vw; border-radius: .6vw; border: 0; color: var(--ink); background: var(--paper); }
@@ -98,6 +98,7 @@
       <div class="controls">
         <button id="start" type="button">시작</button>
         <button id="reset" type="button" class="ghost">리셋</button>
+        <button id="copy" type="button" class="ghost" hidden>결과 복사</button>
         <a id="qlink" class="ghost link" href="#">문제 관리</a>
         <a id="spectator-link" class="ghost link" href="/spectator.html" target="_blank" rel="noopener noreferrer">관전 화면 열기</a>
       </div>

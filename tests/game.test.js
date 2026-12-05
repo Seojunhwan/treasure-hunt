@@ -339,8 +339,15 @@ test('a shared note issues one ticket while personal notes issue one per player;
   expect(ticketTotals(g)).toEqual([
     { id: a.id, name: 'A', tickets: 2 }, { id: b.id, name: 'B', tickets: 1 }, { id: c.id, name: 'C', tickets: 0 },
   ]);
+  expect(ranking(g).map(({ name, score, shared }) => [name, score, shared])).toEqual([['A', 2, 1], ['B', 1, 0]]);
   reset(g);
   expect(ticketTotals(g)).toEqual([{ id: b.id, name: 'B', tickets: 0 }]);
+});
+
+test('ticket totals sort names with numbers in number order', () => {
+  const g = create(MIN15, [], 0, [{ x: SPAWN.x, y: 0, z: SPAWN.z, kind: 'note' }]);
+  for (const name of ['bot10', 'bot2', 'bot1']) join(g, { name }, T0);
+  expect(ticketTotals(g).map(({ name }) => name)).toEqual(['bot1', 'bot2', 'bot10']);
 });
 
 test.skipIf(!NOTE_TREASURE_SPOTS)('office ticket layout has twenty unique shared notes and one personal note', () => {
@@ -575,7 +582,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('latte chain: mirror → cups → baekseol.gi 
 
   // Objects stay out of daisy's desk count.
   expect(inspect(b, 'daisy.dani').result).toBe('look');
-  expect(personalMissions(g, b).find(({ id }) => id === 'daisy').progress).toBe('자리 0/10');
+  expect(personalMissions(g, b).find(({ id }) => id === 'daisy').progress).toBe('0/10');
   expect(inspect(a, 'coffee-machine', g.endsAt).result).toBe('invalid');
   reset(g);
   start(g, T0 + 5000);
@@ -685,7 +692,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
 
   inspect('daisy.dani');
   expect(m().daisy).toMatchObject({ open: true, name: '데이지 자리' });
-  expect(m().daisy.progress).toMatch(/^자리 \d+\/10$/);
+  expect(m().daisy.progress).toMatch(/^\d+\/10$/);
 
   const [firstCard] = [...g.leaderMission.cards.keys()];
   inspect(firstCard);
