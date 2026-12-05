@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import {
   COLLIDERS, FLOOR, FURNITURE, LOUNGE, LOUNGE_PASSAGES, WATER_ALCOVE, MAP_HALF, OFFICE_DOORS, OFFICE_OBJECTS, OFFICE_LAYOUT, OFFICE_SCALE, SPAWN,
-  TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR,
+  TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR, ZINGA,
 } from '../shared/map.js';
 import { resolveCollision, lineOfSight, ceilingAt, groundHeight } from '../shared/collision.js';
 import { PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, MIN_QUESTIONS, STEP_HEIGHT } from '../shared/constants.js';
@@ -59,6 +59,18 @@ test('the office entrance is on the water-dispenser side and reachable on foot f
   for (let z = SPAWN.z; z <= entry.z + 1; z += CELL) {
     expect(canStand(entry.x, z)).toBe(true);
   }
+});
+
+test('shared notes are at least 8 m from the start area center', () => {
+  const near = PICKUP_TREASURE_SPOTS.filter(({ shared, x, z }) => shared && Math.hypot(x - SPAWN.x, z - SPAWN.z) < 8);
+  expect(near).toEqual([]);
+});
+
+test('zinga.k stands by the corridor wall, off the start area, with a walkway past him', () => {
+  expect(canStand(ZINGA.x, ZINGA.z)).toBe(true);
+  expect(Math.hypot(ZINGA.x - SPAWN.x, ZINGA.z - SPAWN.z)).toBeGreaterThan(SPAWN.r + PLAYER_RADIUS);
+  const lane = ZINGA.x - 2 * PLAYER_RADIUS - 0.1; // just clear of his body
+  for (let z = SPAWN.z; z >= ZINGA.z - 3; z -= CELL) expect(canStand(lane, z)).toBe(true);
 });
 
 test('the right wall closes the old lounge opening and keeps the restroom door', () => {

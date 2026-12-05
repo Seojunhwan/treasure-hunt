@@ -1,7 +1,7 @@
 import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
-import { MOVE_SPEED, NAME_MAX, SPEED_TOLERANCE, PICKUP_RADIUS, PICKUP_TOLERANCE, PICKUP_HEIGHT, RANKING_SIZE, MIN_QUESTIONS, QUIZ_SECONDS } from '../shared/constants.js';
+import { MOVE_SPEED, PLAYER_RADIUS, NAME_MAX, SPEED_TOLERANCE, PICKUP_RADIUS, PICKUP_TOLERANCE, PICKUP_HEIGHT, RANKING_SIZE, MIN_QUESTIONS, QUIZ_SECONDS } from '../shared/constants.js';
 import * as map from '../shared/map.js';
-import { clampToCircle, firstPlayerContact, treasureInSight, MIN_GROUND_Y } from '../shared/collision.js';
+import { clampToCircle, firstPlayerContact, treasureInSight, resolveCollision, MIN_GROUND_Y } from '../shared/collision.js';
 import { interactionInReach } from '../shared/office-interactions.js';
 
 const { SPAWN, TREASURE_SPOTS, DESK_INTERACTIONS = [], ZINGA, OFFICE_OBJECTS = [], LATTE_CHAIN = [], LATTE_DONE } = map;
@@ -81,10 +81,12 @@ export function reset(state) {
   state.openingEndsAt = 0;
   state.treasures = [];
   state.ticketParticipants.clear();
+  const placed = [];
   for (const p of state.players.values()) {
-    Object.assign(p, spawnPoint(), { y: 0, score: 0, scoredAt: 0, attempts: new Map(), tried: new Set() });
+    Object.assign(p, spawnPoint(placed), { y: 0, score: 0, scoredAt: 0, attempts: new Map(), tried: new Set() });
     p.collected.clear();
     p.exploration = null;
+    placed.push(p);
   }
   return [...state.players.values()];
 }
@@ -111,9 +113,27 @@ export function isAdminToken(given, expected) {
   return timingSafeEqual(h(given), h(expected));
 }
 
-function spawnPoint() {
-  const a = Math.random() * Math.PI * 2, r = Math.random() * (SPAWN.r - 1);
-  return { x: SPAWN.x + Math.cos(a) * r, z: SPAWN.z + Math.sin(a) * r };
+// Grid slots inside the start circle on open floor, so a crowd never starts stacked on one spot.
+const SPAWN_GAP = 1.2;
+const spawnSlots = [];
+for (let i = -Math.floor(SPAWN.r / SPAWN_GAP); i * SPAWN_GAP <= SPAWN.r; i++) {
+  for (let j = -Math.floor(SPAWN.r / SPAWN_GAP); j * SPAWN_GAP <= SPAWN.r; j++) {
+    const x = SPAWN.x + i * SPAWN_GAP, z = SPAWN.z + j * SPAWN_GAP;
+    const open = resolveCollision(x, z, PLAYER_RADIUS);
+    if (Math.hypot(i, j) * SPAWN_GAP > SPAWN.r - PLAYER_RADIUS || open.x !== x || open.z !== z) continue;
+    if (ZINGA && Math.hypot(x - ZINGA.x, z - ZINGA.z) < SPAWN_GAP) continue;
+    spawnSlots.push({ x, z });
+  }
+}
+
+// A random slot with nobody within SPAWN_GAP; when the area is full, the one farthest from everyone.
+function spawnPoint(taken) {
+  let best = [], bestGap = -1;
+  for (const slot of spawnSlots) {
+    const gap = Math.min(SPAWN_GAP, ...taken.map((p) => Math.hypot(p.x - slot.x, p.z - slot.z)));
+    if (gap > bestGap + 1e-9) { best = [slot]; bestGap = gap; } else if (gap > bestGap - 1e-9) best.push(slot);
+  }
+  return { ...best[Math.floor(Math.random() * best.length)] };
 }
 
 const TOKEN_RE = /^[0-9a-f-]{36}$/;
@@ -142,7 +162,7 @@ export function join(state, { token, name }, now) {
   const t = typeof token === 'string' && TOKEN_RE.test(token) ? token : randomUUID();
   const player = {
     token: t, id: randomUUID().slice(0, 8), name: uniqueName(state, clean, t),
-    ...spawnPoint(), y: 0, ry: 0,
+    ...spawnPoint([...state.players.values()].filter((p) => p.online)), y: 0, ry: 0,
     score: 0, scoredAt: 0, lastMoveAt: now, online: true,
     attempts: new Map(), // treasure id -> when its quiz was opened
     tried: new Set(), // treasure ids this player answered wrong (no second chance)

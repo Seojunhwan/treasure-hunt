@@ -51,11 +51,13 @@ const closeLeaderButton = leaderDialog.querySelector('button');
 const speakerName = document.querySelector('#leader-name span');
 const speakerLine = document.getElementById('leader-line');
 
+let leaderLabel = null;
 function addLeader(npc) {
   const avatar = createAvatar(npc.variant, { scale: LEADER_SCALE, hat: true });
   const label = makeLabel(`${npc.name} · 리더 NPC`);
-  label.position.y *= LEADER_SCALE;
+  label.position.y = label.position.y * LEADER_SCALE + 0.6; // above the santa hat
   avatar.root.add(label);
+  leaderLabel = label;
   avatar.root.position.set(npc.x, 0, npc.z);
   avatar.root.rotation.y = npc.ry ?? Math.PI;
   scene.add(avatar.root);
@@ -188,8 +190,10 @@ renderer.setAnimationLoop((now) => {
   const openingActive = opening && me && phase === 'opening';
   const openingFocus = openingActive ? opening.update(now) : 0;
   if (!openingActive) view.rotate(look.dx, look.dy);
+  others.visible = !openingActive; // the crowd would stand between the lens and zinga.k
+  if (leaderLabel) leaderLabel.visible = !openingActive; // the opening card names him; the label sits under the timer
 
-  others.update(dt);
+  others.update(dt, view.camera);
   const pushers = others.pushers([]);
   if (officeLobby) pushers.push({ ...ZINGA, vx: 0, vz: 0, r: PLAYER_RADIUS });
   const canMove = me && phase !== 'ended' && !openingActive && !quiz && leaderDialog.hidden;
@@ -238,7 +242,7 @@ renderer.setAnimationLoop((now) => {
   else {
     fp += ((me && indoors(pos.x, pos.z) ? 1 : 0) - fp) * (1 - Math.exp(-dt * 5));
     const camDist = view.follow(player.position, dt, fp);
-    if (openingFocus) opening.blendCamera(view.camera, openingFocus);
+    if (openingFocus) opening.blendCamera(view.camera, openingFocus, player.position);
     if (myAvatar) myAvatar.root.visible = openingFocus < 0.95 && camDist > 0.9;
   }
   const near = me && phase === 'playing' && !quiz ? treasures.nearest(pos.x, pos.z) : null;
@@ -488,8 +492,13 @@ function leaderInReach() {
     lineOfSight([x, y + 1.2, z], [leader.x, 1.2, leader.z]);
 }
 
+const WAITING_INSPECT = '출발하면 살펴볼 수 있어요';
 function interact() {
   if (phase === 'opening' || !leaderDialog.hidden || !guideEl.hidden) return;
+  if (phase === 'waiting' && nearbyLeader !== leader) {
+    if (toastEl.hidden || toastEl.textContent !== WAITING_INSPECT) toast(WAITING_INSPECT); // held F: one toast
+    return;
+  }
   if (nearbyLeader === leader) showLeader(leader.name, leader.line);
   else if (nearId !== null) openGift();
   else if (nearbyDesk) inspect(nearbyDesk.id);

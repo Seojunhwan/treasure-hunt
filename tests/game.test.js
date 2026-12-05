@@ -55,6 +55,20 @@ test('new players spawn inside the plaza', () => {
   }
 });
 
+test('30 players start on open floor, never closer than two bodies, and clear of zinga.k', () => {
+  const g = createGame();
+  const players = Array.from({ length: 30 }, (_, i) => join(g, { name: 'p' + i }, T0).player);
+  const check = () => players.forEach((p, i) => {
+    expect(resolveCollision(p.x, p.z, PLAYER_RADIUS)).toEqual({ x: p.x, z: p.z });
+    if (ZINGA) expect(Math.hypot(p.x - ZINGA.x, p.z - ZINGA.z)).toBeGreaterThanOrEqual(2 * PLAYER_RADIUS);
+    for (const q of players.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(2 * PLAYER_RADIUS);
+  });
+  check();
+  start(g, T0);
+  reset(g);
+  check();
+});
+
 test('move: normal speed accepted, teleport rejected, garbage rejected', () => {
   const g = createGame();
   g.phase = 'playing';
