@@ -703,6 +703,43 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   expect(Object.values(m()).filter(({ done }) => done).length).toBe(completed);
 });
 
+test.skipIf(!NOTE_TREASURE_SPOTS)('mission panel guides: daisy roster after her desk, latest latte hint, leader letters in order', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const [a, b] = ['A', 'B'].map((name) => join(g, { name }, T0).player);
+  start(g, T0);
+  const m = (p) => Object.fromEntries(personalMissions(g, p).map((x) => [x.id, x]));
+  const inspect = (p, id) => { standAt(p, [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((x) => x.id === id)); return inspectOffice(g, p, id, T0 + 1000); };
+
+  expect(m(a).daisy.roster).toBeUndefined();
+  inspect(a, 'daisy.dani');
+  expect(m(a).daisy.roster).toMatchObject({ title: 'daisy.dani의 자리', names: DAISY_DESKS });
+  expect(m(b).daisy.roster).toBeUndefined();
+
+  expect(m(a).latte.hint).toContain('라운지 거울');
+  const chain = map.LATTE_CHAIN;
+  const steps = [OFFICE_OBJECTS.find(({ kind }) => kind === 'mirror').id, 'cup-return-1', 'baekseol.gi', 'lounge-tree'];
+  steps.forEach((id, i) => {
+    inspect(a, id);
+    const hint = m(a).latte.hint;
+    expect(chain[i].text).toContain(hint);
+    expect(hint).not.toMatch(/'/);
+  });
+  expect(m(a).latte.hint).toBe('이제 KAFE로!'); // no quote in the last step: its last sentence
+  expect(m(b).latte.hint).toContain('라운지 거울');
+  inspect(a, 'coffee-machine');
+  expect(m(a).latte).toMatchObject({ done: true });
+  expect(m(a).latte.hint).toBeUndefined();
+
+  const order = ['dk.jj', 'scott.an', 'eddy.growth'];
+  const texts = order.map((id) => inspect(a, id).text);
+  expect(m(a).leader.letters).toEqual(order.map((id) => g.leaderMission.cards.get(id)));
+  expect(texts[1]).not.toContain('세 글자를 맞추면');
+  expect(texts[2]).toMatch(/\(리더 카드 3\/3\) 세 글자를 맞추면 어떤 물건 이름이 될까\?$/);
+  expect(m(b).leader.letters).toBeUndefined();
+  inspect(b, 'eddy.growth');
+  expect(m(b).leader.letters).toEqual([g.leaderMission.cards.get('eddy.growth')]);
+});
+
 test('players stop at the shared leader position and can approach around the side', () => {
   const g = createGame();
   const p = join(g, { name: 'walker' }, T0).player;

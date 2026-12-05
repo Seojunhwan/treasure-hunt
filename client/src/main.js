@@ -362,6 +362,14 @@ function setMissions(list) {
     li.textContent = m.done ? `✓ ${m.name}` : m.open ? m.name : '???';
     if (m.open && m.progress) li.append(Object.assign(document.createElement('small'), { textContent: m.progress }));
     if (!m.open && m.hint) li.append(Object.assign(document.createElement('small'), { textContent: m.hint }));
+    if (m.done || !m.open) return li;
+    const guide = m.letters?.length ? m.letters.join(' · ') : m.hint;
+    if (guide) li.append(Object.assign(document.createElement('small'), { className: 'guide', textContent: guide }));
+    if (m.roster) {
+      const reopen = Object.assign(document.createElement('button'), { type: 'button', textContent: '명단 보기' });
+      reopen.addEventListener('click', () => note(m.roster.title, m.roster.text, true, m.roster));
+      li.append(reopen);
+    }
     return li;
   }));
 }
