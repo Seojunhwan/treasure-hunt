@@ -305,7 +305,7 @@ const net = connect({
       toast('힌트 시작! 가까울수록 소리가 빨라져요', 'gold');
       play('hint');
     }
-    if (me && (phase === 'opening' || (!opening && phase === 'waiting')) && state.phase === 'playing') { toast('출발! 보물을 찾아라'); guide(false); play('start'); }
+    if (me && (phase === 'opening' || (!opening && phase === 'waiting')) && state.phase === 'playing') { toast(noteHunt ? '출발! 응모권을 찾아라' : '출발! 보물을 찾아라'); guide(false); play('start'); }
     if (me && phase === 'playing' && state.phase === 'ended') {
       leaderDialog.hidden = true;
       play('end');
@@ -343,7 +343,6 @@ const scoreEl = document.getElementById('score');
 if (noteHunt) {
   scoreEl.setAttribute('aria-label', '내 응모권');
   document.getElementById('score-label').hidden = false;
-  document.querySelector('#result .sub').hidden = true;
 }
 const toastEl = document.getElementById('toast');
 let nearId = null, toastTimer = 0;
@@ -620,13 +619,15 @@ guideBtn.addEventListener('click', () => guide(true));
 const resultEl = document.getElementById('result');
 function showResult(ranking) {
   const mine = ranking.find((r) => r.id === me.id);
-  const text = noteHunt ? `|내 응모권 ${mine?.score ?? 0}장`
+  const text = noteHunt ? `|내 응모권 ${mine?.score ?? 0}장|공유 ${mine?.shared ?? 0}장 · 개인 ${(mine?.score ?? 0) - (mine?.shared ?? 0)}장|추첨은 큰 화면에서 진행해요`
     : mine ? `${mine.rank}|보물 ${mine.score}개` : '|이번엔 보물을 못 찾았어요';
   if (resultEl.hidden || resultEl.dataset.text !== text) {
     resultEl.dataset.text = text;
-    const [rank, line] = text.split('|');
+    const [rank, line, split = '', sub = '큰 화면에서 전체 순위를 확인하세요'] = text.split('|');
     resultEl.querySelector('.rank').textContent = rank ? rank + '위' : '';
     resultEl.querySelector('.mine').textContent = line;
+    resultEl.querySelector('.split').textContent = split;
+    resultEl.querySelector('.sub').textContent = sub;
     resultEl.hidden = false;
   }
 }

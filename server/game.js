@@ -318,7 +318,7 @@ export function personalMissions(state, player) {
   const latteDone = p.rewards.has('mission:latte');
   return [
     mission('nina', '니나 자리', p.rewards.has(NINA), p.ninaVisits >= 2),
-    mission('daisy', '데이지 자리', p.rewards.has(DAISY), p.desks.has(DAISY), `자리 ${daisyVisits(p.desks)}/${DAISY_DESKS.length}`, { roster: DAISY_CARD }),
+    mission('daisy', '데이지 자리', p.rewards.has(DAISY), p.desks.has(DAISY), `${daisyVisits(p.desks)}/${DAISY_DESKS.length}`, { roster: DAISY_CARD }),
     mission('leader', '리더 카드', p.rewards.has('mission:leader'), p.cards.size > 0, `${p.cards.size}/${state.leaderMission?.cards.size ?? 0}`,
       { letters: [...p.cards].map((id) => state.leaderMission.cards.get(id)) }),
     {
@@ -374,14 +374,14 @@ export function ranking(state) {
   return [...state.players.values()]
     .filter((p) => p.score > 0)
     .sort((a, b) => b.score - a.score || a.scoredAt - b.scoredAt)
-    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score }));
+    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, shared: state.treasures.filter((t) => t.shared && t.foundBy === p.id).length }));
 }
 
 export function ticketTotals(state) {
   return [...state.players.values()]
     .filter((player) => state.phase === 'waiting' ? player.online : state.ticketParticipants.has(player.id))
     .map(({ id, name, score }) => ({ id, name, tickets: score }))
-    .sort((a, b) => b.tickets - a.tickets || a.name.localeCompare(b.name, 'ko'));
+    .sort((a, b) => b.tickets - a.tickets || a.name.localeCompare(b.name, 'ko', { numeric: true }));
 }
 
 export function snapshot(state, now) {
