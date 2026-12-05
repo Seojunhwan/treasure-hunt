@@ -40,7 +40,7 @@
 
 #5 #6 #7
 
-- 쪽지 재질 대비와 반짝임(`client/src/game/treasures.js`)
+- 쪽지 재질 대비(`client/src/game/treasures.js`)
 - 대상 선택 중 내 캐릭터 반투명(`client/src/game/avatar.js`, `client/src/main.js`)
 - 버튼 문구에 대상 이름
 
