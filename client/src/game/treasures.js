@@ -7,8 +7,9 @@ const LOOKS = ['present-a-cube', 'present-b-cube', 'present-a-round', 'present-b
 const MAX = TREASURE_SPOTS.length;
 const PAPER_HALF_DEPTH = 0.13;
 const PAPER_GEOMETRY = new THREE.BoxGeometry(0.24, 0.004, PAPER_HALF_DEPTH);
-const PAPER_UNDER = new THREE.MeshLambertMaterial({ color: 0xdfcfaf });
-const PAPER_TOP = new THREE.MeshLambertMaterial({ color: 0xf5e5c5 });
+// White face over a red back: the old cream paper vanished into the beige office floor and the lounge wood.
+const PAPER_UNDER = new THREE.MeshLambertMaterial({ color: 0xd23c3c });
+const PAPER_TOP = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xfff0d0, emissiveIntensity: 0.35 });
 
 export function addFoldedNote(group) {
   const bottom = new THREE.Mesh(PAPER_GEOMETRY, PAPER_UNDER);

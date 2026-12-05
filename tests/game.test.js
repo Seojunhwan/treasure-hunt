@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions, DAISY_DESKS } from '../server/game.js';
 import * as map from '../shared/map.js';
-import { interactionInReach } from '../shared/office-interactions.js';
+import { interactionInReach, targetName } from '../shared/office-interactions.js';
 import { resolveCollision } from '../shared/collision.js';
 import { PLAYER_RADIUS } from '../shared/constants.js';
 import { MIN_QUESTIONS } from '../shared/constants.js';
@@ -67,6 +67,14 @@ test('30 players start on open floor, never closer than two bodies, and clear of
   start(g, T0);
   reset(g);
   check();
+});
+
+test('the F button names objects, titled seats, owned seats, then plain workstations', () => {
+  const desk = (id) => DESK_INTERACTIONS.find((d) => d.id === id);
+  expect(targetName(OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser'))).toBe('정수기');
+  expect(targetName(desk('wangmin.j'))).toBe('온기가 있던 자리');
+  expect(targetName(desk('nina.ahn'))).toBe('nina.ahn 자리');
+  expect(targetName(DESK_INTERACTIONS.find(({ name }) => !name))).toBe('업무석');
 });
 
 test('move: normal speed accepted, teleport rejected, garbage rejected', () => {

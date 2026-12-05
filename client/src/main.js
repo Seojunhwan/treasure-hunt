@@ -20,7 +20,7 @@ import { showBanner, goFullscreen } from './install.js';
 import { mmss } from './format.js';
 import { MOVE_SPEED, PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, HINT_SECONDS, JUMP_SPEED, QUIZ_SECONDS } from '../../shared/constants.js';
 import { resolveCollision, resolvePlayerCollision, clampToCircle, verticalStep, lineOfSight, treasureInSight, treasureTarget } from '../../shared/collision.js';
-import { interactionInReach } from '../../shared/office-interactions.js';
+import { interactionInReach, targetName } from '../../shared/office-interactions.js';
 import * as map from '../../shared/map.js';
 
 const { SPAWN, INTERIORS, MAP_THEME, ZINGA, DESK_INTERACTIONS = [], OFFICE_OBJECTS = [] } = map;
@@ -257,11 +257,15 @@ renderer.setAnimationLoop((now) => {
   nearbyLeader = noteHunt && canPick ? null : talkable;
   nearbyDesk = nearbyLeader ? null : officeTarget;
   nearId = canPick ? near.id : null;
-  const label = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
+  const action = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
+  // PC only: the round phone button has no room for a name
+  const what = !isDesktop ? '' : nearbyLeader ? leader.name : nearbyDesk ? targetName(nearbyDesk) : canPick && near.kind === 'note' ? '쪽지' : '';
+  const label = what ? `${action} · ${what}` : action;
   if (pickLabel.textContent !== label) pickLabel.textContent = label;
   pickBtn.classList.toggle('talk', !!nearbyLeader);
   pickBtn.hidden = !leaderDialog.hidden || !guideEl.hidden || !(nearbyLeader || nearbyDesk || canPick);
   deskHighlight?.set(pickBtn.hidden ? null : nearbyDesk);
+  myAvatar?.setGhost(!pickBtn.hidden); // see the target through my own body
   hint.update(now, !noteHunt && near && remaining <= HINT_SECONDS * 1000 ? near.dist : null);
   atmosphere.update(dt, view.camera);
   post.render(now);
