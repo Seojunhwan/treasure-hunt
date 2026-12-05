@@ -132,7 +132,7 @@ npm run loadtest -- --url http://localhost:8080 --bots 25 --seconds 120
 ## Boundaries
 
 - **Always:**
-  - 작업 하나당 PR 하나로 만들고, `feature/test`를 기준으로 앞 PR 위에 쌓아도 된다.
+  - 작업 하나당 PR 하나로 만들고, 앞 PR 브랜치 위에 쌓는다(첫 PR은 `docs/qa-preflight` 위).
   - PR마다 `npm test`·`npm run build` 결과와 변경 전후 스크린샷을 본문에 넣는다. 스크린샷은 `docs/qa/<작업 id>/`에 JPEG(가로 1280px 이하)로 커밋하고 본문에서 링크한다.
   - 완료 조건을 모두 통과한 뒤에 PR을 연다.
 - **Ask first:**

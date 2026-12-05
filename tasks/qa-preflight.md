@@ -1,6 +1,6 @@
 # QA 사전 점검 작업 목록
 
-[SPEC-qa-preflight.md](../SPEC-qa-preflight.md)를 구현할 PR 단위 작업이다. 번호(#n)는 스펙의 문제 표를 가리킨다. 위에서부터 차례로 진행하고, 각 PR은 앞 PR 브랜치 위에 쌓는다(첫 PR의 기준은 `feature/test`).
+[SPEC-qa-preflight.md](../SPEC-qa-preflight.md)를 구현할 PR 단위 작업이다. 번호(#n)는 스펙의 문제 표를 가리킨다. 위에서부터 차례로 진행하고, 각 PR은 앞 PR 브랜치 위에 쌓는다(첫 PR의 기준은 이 문서가 있는 `docs/qa-preflight`).
 
 ## PR 공통 완료 조건
 
