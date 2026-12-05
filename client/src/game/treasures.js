@@ -34,7 +34,7 @@ export function createTreasures(scene, fx, personal = false) {
   const halos = new THREE.Points(haloGeo, haloMat);
   halos.frustumCulled = false;
   scene.add(halos);
-  const setHalo = (it, on) => { haloPos.set(on ? [it.t.x, it.t.y + (it.fold ? 0.12 : 0.5), it.t.z] : [0, -999, 0], it.slot * 3); haloGeo.attributes.position.needsUpdate = true; };
+  const setHalo = (it, on) => { haloPos.set(on ? [it.t.x, it.t.y + 0.5, it.t.z] : [0, -999, 0], it.slot * 3); haloGeo.attributes.position.needsUpdate = true; };
   const hide = (it) => { it.g.visible = false; it.pop = 0; setHalo(it, false); };
   const byId = (id) => items.find((it) => it.t.id === id);
 
@@ -51,7 +51,7 @@ export function createTreasures(scene, fx, personal = false) {
         const fold = t.kind === 'note' ? addFoldedNote(g) : null;
         if (!fold) load('holiday-kit', LOOKS[t.id % LOOKS.length]).then((o) => { o.scale.setScalar(personal ? 1.2 : 1.6); g.add(o); });
         const it = { t, g, slot, fold, pop: 0, tried: false };
-        setHalo(it, true); // notes too: a soft twinkle reads from across the room
+        if (!fold) setHalo(it, true);
         return it;
       });
     },
