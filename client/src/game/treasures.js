@@ -7,8 +7,9 @@ const LOOKS = ['present-a-cube', 'present-b-cube', 'present-a-round', 'present-b
 const MAX = TREASURE_SPOTS.length;
 const PAPER_HALF_DEPTH = 0.13;
 const PAPER_GEOMETRY = new THREE.BoxGeometry(0.24, 0.004, PAPER_HALF_DEPTH);
-const PAPER_UNDER = new THREE.MeshLambertMaterial({ color: 0xdfcfaf });
-const PAPER_TOP = new THREE.MeshLambertMaterial({ color: 0xf5e5c5 });
+// White face over a red back: the old cream paper vanished into the beige office floor and the lounge wood.
+const PAPER_UNDER = new THREE.MeshLambertMaterial({ color: 0xd23c3c });
+const PAPER_TOP = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xfff0d0, emissiveIntensity: 0.35 });
 
 export function addFoldedNote(group) {
   const bottom = new THREE.Mesh(PAPER_GEOMETRY, PAPER_UNDER);
@@ -33,7 +34,7 @@ export function createTreasures(scene, fx, personal = false) {
   const halos = new THREE.Points(haloGeo, haloMat);
   halos.frustumCulled = false;
   scene.add(halos);
-  const setHalo = (it, on) => { haloPos.set(on ? [it.t.x, it.t.y + 0.5, it.t.z] : [0, -999, 0], it.slot * 3); haloGeo.attributes.position.needsUpdate = true; };
+  const setHalo = (it, on) => { haloPos.set(on ? [it.t.x, it.t.y + (it.fold ? 0.12 : 0.5), it.t.z] : [0, -999, 0], it.slot * 3); haloGeo.attributes.position.needsUpdate = true; };
   const hide = (it) => { it.g.visible = false; it.pop = 0; setHalo(it, false); };
   const byId = (id) => items.find((it) => it.t.id === id);
 
@@ -50,7 +51,7 @@ export function createTreasures(scene, fx, personal = false) {
         const fold = t.kind === 'note' ? addFoldedNote(g) : null;
         if (!fold) load('holiday-kit', LOOKS[t.id % LOOKS.length]).then((o) => { o.scale.setScalar(personal ? 1.2 : 1.6); g.add(o); });
         const it = { t, g, slot, fold, pop: 0, tried: false };
-        if (!fold) setHalo(it, true);
+        setHalo(it, true); // notes too: a soft twinkle reads from across the room
         return it;
       });
     },

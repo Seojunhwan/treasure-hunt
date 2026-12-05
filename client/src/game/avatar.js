@@ -23,6 +23,15 @@ export const variantFor = (id) => VARIANTS[parseInt(id.slice(0, 6), 16) % VARIAN
 // Returns immediately; the model pops in when loaded. The root faces -z.
 export function createAvatar(variant, { scale = 1, hat = false } = {}) {
   const root = new THREE.Group();
+  let ghost = false;
+  // Own material copies first: clones of one variant share materials with other players.
+  const applyGhost = () => root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.userData.ownMaterial) { o.material = o.material.clone(); o.userData.ownMaterial = true; }
+    o.material.transparent = ghost;
+    o.material.opacity = ghost ? 0.25 : 1;
+    o.material.depthWrite = !ghost;
+  });
   let mixer = null, actions = {}, current = null, onceAction = null, air = null;
   const play = (name) => {
     if (onceAction || current === name || !actions[name]) return;
@@ -46,6 +55,7 @@ export function createAvatar(variant, { scale = 1, hat = false } = {}) {
       onceAction = null; const c = current; current = null; play(c ?? 'idle');
     });
     play('idle');
+    if (ghost) applyGhost();
     if (hat) {
       // ride the head bone so the hat follows the idle bob
       root.updateMatrixWorld(true);
@@ -93,5 +103,10 @@ export function createAvatar(variant, { scale = 1, hat = false } = {}) {
       onceAction = p;
     },
     update(dt) { mixer?.update(dt); },
+    setGhost(on) {
+      if (on === ghost) return;
+      ghost = on;
+      applyGhost();
+    },
   };
 }
