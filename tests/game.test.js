@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions, DAISY_DESKS } from '../server/game.js';
 import * as map from '../shared/map.js';
-import { interactionInReach, targetName } from '../shared/office-interactions.js';
+import { interactionInReach, targetName, INTERACT_REACH } from '../shared/office-interactions.js';
 import { resolveCollision } from '../shared/collision.js';
 import { PLAYER_RADIUS } from '../shared/constants.js';
 import { MIN_QUESTIONS } from '../shared/constants.js';
@@ -503,6 +503,22 @@ function standAt(player, target) {
   }
   throw new Error('no place to stand near ' + target.id);
 }
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('desks and objects answer from 2.9 m but not from 3.6 m, the wrong side, or through a wall', () => {
+  expect(INTERACT_REACH).toBe(3.0);
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const p = join(g, { name: 'A' }, T0).player;
+  start(g, T0);
+  const nina = DESK_INTERACTIONS.find(({ id }) => id === 'nina.ahn');
+  const water = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
+  const at = (target, x, z) => { Object.assign(p, { x, y: 0, z }); return inspectOffice(g, p, target.id, T0 + 1000).result; };
+  expect(at(nina, nina.x, nina.z + nina.side * 2.9)).toBe('look');
+  expect(at(nina, nina.x, nina.z + nina.side * 3.6)).toBe('far');
+  expect(at(nina, nina.x, nina.z - nina.side * 1.5)).toBe('far'); // across the divider
+  expect(at(water, water.x - 2.6, water.z + 1.3)).toBe('look'); // the passage mouth, ~2.9 m
+  expect(Math.hypot(2.24, 1.87)).toBeLessThan(INTERACT_REACH);
+  expect(at(water, water.x - 2.24, water.z - 1.87)).toBe('far'); // in reach, but behind the passage wall
+});
 
 test('every object can be inspected from somewhere and has an everyday line', () => {
   expect(OFFICE_OBJECTS.length).toBeGreaterThanOrEqual(10);

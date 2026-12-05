@@ -4,6 +4,7 @@ import {
   TREASURE_SPOTS as TREASURES, PICKUP_TREASURE_SPOTS, XMAS_DECOR, ZINGA,
 } from '../shared/map.js';
 import { resolveCollision, lineOfSight, ceilingAt, groundHeight } from '../shared/collision.js';
+import { INTERACT_REACH } from '../shared/office-interactions.js';
 import { PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, MIN_QUESTIONS, STEP_HEIGHT } from '../shared/constants.js';
 
 const CELL = 0.25;
@@ -138,7 +139,7 @@ test('the dispenser is inside the short passage with room to use it from the ais
 
   const target = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
   expect(canStand(target.x, WATER_ALCOVE.z)).toBe(true);
-  expect(WATER_ALCOVE.z - target.z).toBeLessThan(target.reach);
+  expect(WATER_ALCOVE.z - target.z).toBeLessThan(target.reach ?? INTERACT_REACH);
   expect(lineOfSight([target.x, 1.2, WATER_ALCOVE.z], [target.x, target.y, target.z])).toBe(true);
 });
 
