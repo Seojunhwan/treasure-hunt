@@ -504,16 +504,16 @@ function standAt(player, target) {
   throw new Error('no place to stand near ' + target.id);
 }
 
-test.skipIf(!NOTE_TREASURE_SPOTS)('desks and objects answer from 3.1 m but not from 3.8 m, the wrong side, or through a wall', () => {
-  expect(INTERACT_REACH).toBe(3.2);
+test.skipIf(!NOTE_TREASURE_SPOTS)('desks and objects answer from 2.9 m but not from 3.6 m, the wrong side, or through a wall', () => {
+  expect(INTERACT_REACH).toBe(3.0);
   const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
   const p = join(g, { name: 'A' }, T0).player;
   start(g, T0);
   const nina = DESK_INTERACTIONS.find(({ id }) => id === 'nina.ahn');
   const water = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
   const at = (target, x, z) => { Object.assign(p, { x, y: 0, z }); return inspectOffice(g, p, target.id, T0 + 1000).result; };
-  expect(at(nina, nina.x, nina.z + nina.side * 3.1)).toBe('look');
-  expect(at(nina, nina.x, nina.z + nina.side * 3.8)).toBe('far');
+  expect(at(nina, nina.x, nina.z + nina.side * 2.9)).toBe('look');
+  expect(at(nina, nina.x, nina.z + nina.side * 3.6)).toBe('far');
   expect(at(nina, nina.x, nina.z - nina.side * 1.5)).toBe('far'); // across the divider
   expect(at(water, water.x - 2.6, water.z + 1.3)).toBe('look'); // the passage mouth, ~2.9 m
   expect(Math.hypot(2.24, 1.87)).toBeLessThan(INTERACT_REACH);
