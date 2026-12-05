@@ -555,7 +555,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission: three desk cards, then any ob
     Object.assign(player, { x: t.x, y: 0, z });
     return inspectOffice(g, player, id, now);
   };
-  const leaders = ['zinga.k', 'eddy.growth', 'scott.an'];
+  const leaders = ['dk.jj', 'eddy.growth', 'scott.an'];
   expect(leaderCards(g)).toEqual([]);
   expect(inspect(a, 'water-dispenser').result).toBe('invalid');
   start(g, T0);
@@ -570,7 +570,8 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('leader mission: three desk cards, then any ob
   expect(inspect(a, 'water-dispenser')).toMatchObject({ result: 'look', title: '정수기' });
   for (const id of ['eddy.growth', 'scott.an']) expect(inspect(a, id).text).toContain('리더 카드');
   expect(inspect(a, 'water-dispenser').result).toBe('look');
-  expect(inspect(a, 'zinga.k').text).toContain('(리더 카드 3/3)');
+  expect(inspect(a, 'zinga.k').text).not.toContain('리더 카드');
+  expect(inspect(a, 'dk.jj').text).toContain('(리더 카드 3/3)');
   expect(a.exploration.desks.has('water-dispenser')).toBe(false); // objects stay out of daisy's tour
   const back = join(g, { token: a.token }, T0 + 1500).player; // reconnect keeps the cards
   expect(inspect(back, 'water-dispenser', T0 + 1500)).toMatchObject({ result: 'reward', score: 1 });

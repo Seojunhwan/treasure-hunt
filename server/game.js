@@ -11,7 +11,7 @@ const officeTargets = new Map([...DESK_INTERACTIONS, ...OFFICE_OBJECTS].map((tar
 // Leader mission: one letter on each leader's desk. In desk order they spell nothing; rearranged
 // they name an object. Inspecting any object of that kind after seeing all three cards pays a ticket.
 // The letters live only on the server and reach players once the hunt starts.
-export const LEADER_MISSION = { cards: new Map([['scott.an', '기'], ['eddy.growth', '정'], ['zinga.k', '수']]), kind: 'water' };
+export const LEADER_MISSION = { cards: new Map([['scott.an', '기'], ['eddy.growth', '정'], ['dk.jj', '수']]), kind: 'water' };
 
 export const leaderCards = (state) => (state.noteHunt && (state.phase === 'playing' || state.phase === 'ended')
   ? [...state.leaderMission.cards].map(([id, letter]) => ({ id, letter }))
