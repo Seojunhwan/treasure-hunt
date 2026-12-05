@@ -41,7 +41,7 @@ const LEADER_SCALE = 1.5;
 const leader = {
   name: 'zinga.k',
   line: noteHunt
-    ? '라운지에 쪽지를 숨겨 뒀어요. 식탁 위부터 살펴봐요. 그리고 제 자리, eddy.growth, scott.an 자리에 글자를 하나씩 숨겨 뒀어요. 맞춰 보면 갈 곳이 보일 거예요.'
+    ? '라운지에 쪽지를 숨겨 뒀어요. 식탁 위부터 살펴봐요. 그리고 dk.jj, eddy.growth, scott.an 자리에 글자를 하나씩 숨겨 뒀어요. 맞춰 보면 갈 곳이 보일 거예요.'
     : '가운데 복도에서 공기청정기 옆 책상을 살펴봐요.',
   variant: 'male-f',
   ...(ZINGA ?? { x: SPAWN.x + 0.9, z: SPAWN.z - 2.7 }), reach: 3.2,
