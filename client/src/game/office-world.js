@@ -164,6 +164,8 @@ function doorSign({ x, z, height, label, axis }) {
 
 async function loadFurniture({ name, pack = 'furniture-kit', x, z, w, h, d, q, y }) {
   const model = await load(pack, name);
+  // Nature Kit plants ship fully metallic; with no environment map to reflect they render black on real GPUs.
+  if (pack === 'nature-kit') model.traverse((o) => { if (o.material) o.material.metalness = 0; });
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
