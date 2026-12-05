@@ -6,7 +6,8 @@ export const MAP_THEME = 'office';
 export const OFFICE_SCALE = 1.2;
 const officeFloor = { x: 0, z: 0, w: 34.24, d: 44.24 };
 const officeCorridor = { x: 13.4, z: 0, w: 7.2, d: 44 };
-const officeSpawn = { x: officeCorridor.x, z: 18.5, r: 2.2 };
+// North of the entrance, clear of the restroom door and the tree, so a crowd has room to spread out.
+const officeSpawn = { x: 12.6, z: 16, r: 4 };
 export const INTERIORS = [];
 export const RAMPS = [];
 
@@ -309,7 +310,7 @@ export const TREASURE_SPOTS = [
 ].map((spot) => ({ ...scaledPoint(spot), y: spot.y * OFFICE_SCALE }));
 
 export const GIFT_TREASURE_SPOTS = [
-  { x: officeCorridor.x - 0.5, z: 14.5, y: 0 },
+  { x: officeCorridor.x - 0.5, z: 5.5, y: 0 }, // up the corridor: not underfoot at the start
   { x: airPurifiers.at(-1).x + 1.5, z: airPurifiers.at(-1).z + 1.1, y: 0 },
   { x: -3.4, z: -3.0, y: 0 },
   { x: -14.8, z: -10.4, y: 0 },
@@ -346,4 +347,6 @@ export const DESK_INTERACTIONS = deskPositions.map(({ x, z, side, seatRow, seatC
   };
 });
 
-export const ZINGA = { x: SPAWN.x + 0.9, y: 0, z: SPAWN.z - 2.7 };
+// By the right corridor wall, north of the start area and turned toward it: visible but off the center of the first view.
+const zingaAt = scaledPoint({ x: rightEdge - 0.6, z: 12 });
+export const ZINGA = { ...zingaAt, y: 0, ry: Math.atan2(zingaAt.x - SPAWN.x, zingaAt.z - SPAWN.z) };

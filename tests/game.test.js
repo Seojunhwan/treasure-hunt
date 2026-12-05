@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createGame as create, join, move, snapshot, start, reset, tick, remainingMs, isAdminToken, openTreasure, answerTreasure, ranking, treasureLayout, inspectOffice, ticketTotals, leaderCards, LEADER_MISSION, personalMissions, DAISY_DESKS } from '../server/game.js';
 import * as map from '../shared/map.js';
-import { interactionInReach } from '../shared/office-interactions.js';
+import { interactionInReach, targetName, INTERACT_REACH } from '../shared/office-interactions.js';
 import { resolveCollision } from '../shared/collision.js';
 import { PLAYER_RADIUS } from '../shared/constants.js';
 import { MIN_QUESTIONS } from '../shared/constants.js';
@@ -53,6 +53,28 @@ test('new players spawn inside the plaza', () => {
     const p = join(g, { name: 'p' + i }, T0).player;
     expect(Math.hypot(p.x - SPAWN.x, p.z - SPAWN.z)).toBeLessThanOrEqual(SPAWN.r);
   }
+});
+
+test('30 players start on open floor, never closer than two bodies, and clear of zinga.k', () => {
+  const g = createGame();
+  const players = Array.from({ length: 30 }, (_, i) => join(g, { name: 'p' + i }, T0).player);
+  const check = () => players.forEach((p, i) => {
+    expect(resolveCollision(p.x, p.z, PLAYER_RADIUS)).toEqual({ x: p.x, z: p.z });
+    if (ZINGA) expect(Math.hypot(p.x - ZINGA.x, p.z - ZINGA.z)).toBeGreaterThanOrEqual(2 * PLAYER_RADIUS);
+    for (const q of players.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(2 * PLAYER_RADIUS);
+  });
+  check();
+  start(g, T0);
+  reset(g);
+  check();
+});
+
+test('the F button names objects, titled seats, owned seats, then plain workstations', () => {
+  const desk = (id) => DESK_INTERACTIONS.find((d) => d.id === id);
+  expect(targetName(OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser'))).toBe('정수기');
+  expect(targetName(desk('wangmin.j'))).toBe('온기가 있던 자리');
+  expect(targetName(desk('nina.ahn'))).toBe('nina.ahn 자리');
+  expect(targetName(DESK_INTERACTIONS.find(({ name }) => !name))).toBe('업무석');
 });
 
 test('move: normal speed accepted, teleport rejected, garbage rejected', () => {
@@ -317,8 +339,15 @@ test('a shared note issues one ticket while personal notes issue one per player;
   expect(ticketTotals(g)).toEqual([
     { id: a.id, name: 'A', tickets: 2 }, { id: b.id, name: 'B', tickets: 1 }, { id: c.id, name: 'C', tickets: 0 },
   ]);
+  expect(ranking(g).map(({ name, score, shared }) => [name, score, shared])).toEqual([['A', 2, 1], ['B', 1, 0]]);
   reset(g);
   expect(ticketTotals(g)).toEqual([{ id: b.id, name: 'B', tickets: 0 }]);
+});
+
+test('ticket totals sort names with numbers in number order', () => {
+  const g = create(MIN15, [], 0, [{ x: SPAWN.x, y: 0, z: SPAWN.z, kind: 'note' }]);
+  for (const name of ['bot10', 'bot2', 'bot1']) join(g, { name }, T0);
+  expect(ticketTotals(g).map(({ name }) => name)).toEqual(['bot1', 'bot2', 'bot10']);
 });
 
 test.skipIf(!NOTE_TREASURE_SPOTS)('office ticket layout has twenty unique shared notes and one personal note', () => {
@@ -482,6 +511,22 @@ function standAt(player, target) {
   throw new Error('no place to stand near ' + target.id);
 }
 
+test.skipIf(!NOTE_TREASURE_SPOTS)('desks and objects answer from 2.9 m but not from 3.6 m, the wrong side, or through a wall', () => {
+  expect(INTERACT_REACH).toBe(3.0);
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const p = join(g, { name: 'A' }, T0).player;
+  start(g, T0);
+  const nina = DESK_INTERACTIONS.find(({ id }) => id === 'nina.ahn');
+  const water = OFFICE_OBJECTS.find(({ id }) => id === 'water-dispenser');
+  const at = (target, x, z) => { Object.assign(p, { x, y: 0, z }); return inspectOffice(g, p, target.id, T0 + 1000).result; };
+  expect(at(nina, nina.x, nina.z + nina.side * 2.9)).toBe('look');
+  expect(at(nina, nina.x, nina.z + nina.side * 3.6)).toBe('far');
+  expect(at(nina, nina.x, nina.z - nina.side * 1.5)).toBe('far'); // across the divider
+  expect(at(water, water.x - 2.6, water.z + 1.3)).toBe('look'); // the passage mouth, ~2.9 m
+  expect(Math.hypot(2.24, 1.87)).toBeLessThan(INTERACT_REACH);
+  expect(at(water, water.x - 2.24, water.z - 1.87)).toBe('far'); // in reach, but behind the passage wall
+});
+
 test('every object can be inspected from somewhere and has an everyday line', () => {
   expect(OFFICE_OBJECTS.length).toBeGreaterThanOrEqual(10);
   expect(new Set(OFFICE_OBJECTS.map(({ id }) => id)).size).toBe(OFFICE_OBJECTS.length);
@@ -537,7 +582,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('latte chain: mirror → cups → baekseol.gi 
 
   // Objects stay out of daisy's desk count.
   expect(inspect(b, 'daisy.dani').result).toBe('look');
-  expect(personalMissions(g, b).find(({ id }) => id === 'daisy').progress).toBe('자리 0/10');
+  expect(personalMissions(g, b).find(({ id }) => id === 'daisy').progress).toBe('0/10');
   expect(inspect(a, 'coffee-machine', g.endsAt).result).toBe('invalid');
   reset(g);
   start(g, T0 + 5000);
@@ -647,7 +692,7 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
 
   inspect('daisy.dani');
   expect(m().daisy).toMatchObject({ open: true, name: '데이지 자리' });
-  expect(m().daisy.progress).toMatch(/^자리 \d+\/10$/);
+  expect(m().daisy.progress).toMatch(/^\d+\/10$/);
 
   const [firstCard] = [...g.leaderMission.cards.keys()];
   inspect(firstCard);
@@ -663,6 +708,43 @@ test.skipIf(!NOTE_TREASURE_SPOTS)('personal missions panel: hidden until started
   expect(openTreasure(g, a, personal.id, T0 + 1000)).toMatchObject({ result: 'ok', score: score + 1 });
   expect(m()['lounge-note']).toBeUndefined();
   expect(Object.values(m()).filter(({ done }) => done).length).toBe(completed);
+});
+
+test.skipIf(!NOTE_TREASURE_SPOTS)('mission panel guides: daisy roster after her desk, latest latte hint, leader letters in order', () => {
+  const g = create(MIN15, [], 0, NOTE_TREASURE_SPOTS);
+  const [a, b] = ['A', 'B'].map((name) => join(g, { name }, T0).player);
+  start(g, T0);
+  const m = (p) => Object.fromEntries(personalMissions(g, p).map((x) => [x.id, x]));
+  const inspect = (p, id) => { standAt(p, [...DESK_INTERACTIONS, ...OFFICE_OBJECTS].find((x) => x.id === id)); return inspectOffice(g, p, id, T0 + 1000); };
+
+  expect(m(a).daisy.roster).toBeUndefined();
+  inspect(a, 'daisy.dani');
+  expect(m(a).daisy.roster).toMatchObject({ title: 'daisy.dani의 자리', names: DAISY_DESKS });
+  expect(m(b).daisy.roster).toBeUndefined();
+
+  expect(m(a).latte.hint).toContain('라운지 거울');
+  const chain = map.LATTE_CHAIN;
+  const steps = [OFFICE_OBJECTS.find(({ kind }) => kind === 'mirror').id, 'cup-return-1', 'baekseol.gi', 'lounge-tree'];
+  steps.forEach((id, i) => {
+    inspect(a, id);
+    const hint = m(a).latte.hint;
+    expect(chain[i].text).toContain(hint);
+    expect(hint).not.toMatch(/'/);
+  });
+  expect(m(a).latte.hint).toBe('이제 KAFE로!'); // no quote in the last step: its last sentence
+  expect(m(b).latte.hint).toContain('라운지 거울');
+  inspect(a, 'coffee-machine');
+  expect(m(a).latte).toMatchObject({ done: true });
+  expect(m(a).latte.hint).toBeUndefined();
+
+  const order = ['dk.jj', 'scott.an', 'eddy.growth'];
+  const texts = order.map((id) => inspect(a, id).text);
+  expect(m(a).leader.letters).toEqual(order.map((id) => g.leaderMission.cards.get(id)));
+  expect(texts[1]).not.toContain('세 글자를 맞추면');
+  expect(texts[2]).toMatch(/\(리더 카드 3\/3\) 세 글자를 맞추면 어떤 물건 이름이 될까\?$/);
+  expect(m(b).leader.letters).toBeUndefined();
+  inspect(b, 'eddy.growth');
+  expect(m(b).leader.letters).toEqual([g.leaderMission.cards.get('eddy.growth')]);
 });
 
 test('players stop at the shared leader position and can approach around the side', () => {

@@ -15,42 +15,42 @@ const { mirrorPillar: pillar, xmasTree, cafeService } = lounge;
 
 export const OFFICE_OBJECTS = [
   {
-    id: 'water-dispenser', kind: 'water', name: '정수기', reach: 2.4,
+    id: 'water-dispenser', kind: 'water', name: '정수기',
     ...at(waterDispenser.x, 1.05, waterDispenser.z + waterDispenser.d / 2 + 0.08),
     line: '물통 안에서 기포가 보글보글 올라온다. 종이컵이 딱 한 개 남아 있다.',
   },
   {
-    id: 'cafe-fridge', kind: 'fridge', name: '냉장고', reach: 2.4,
+    id: 'cafe-fridge', kind: 'fridge', name: '냉장고',
     ...at(cafeFridge.x + cafeFridge.w / 2 + 0.08, 1.05, cafeFridge.z),
     line: '맨 위 칸에 이름을 써 붙인 푸딩이 있다. 건드리지 않기로 했다.',
   },
   {
-    id: 'shop-fridge', kind: 'fridge', name: '냉장고', reach: 2.4,
+    id: 'shop-fridge', kind: 'fridge', name: '냉장고',
     ...at(shopFridge.x, 1.05, shopFridge.z - shopFridge.d / 2 - 0.08),
     line: '음료가 종류별로 줄 맞춰 서 있다. 오늘은 탄산수가 인기다.',
   },
   {
-    id: 'lounge-mirror', kind: 'mirror', name: '거울', reach: 2.6,
+    id: 'lounge-mirror', kind: 'mirror', name: '거울',
     ...at(pillar.x, 1.5, pillar.z - pillar.d / 2 - 0.08),
     line: '거울 속 내가 오늘따라 피곤해 보인다. 그래도 머리는 괜찮다.',
   },
   ...cafeService.map(({ cups }, i) => ({
-    id: `cup-return-${i + 1}`, kind: 'cups', name: '컵 반납대', reach: 2.4,
+    id: `cup-return-${i + 1}`, kind: 'cups', name: '컵 반납대',
     ...at(cups.x + cups.w / 2 + 0.08, cups.h + 0.15, cups.z),
     line: '다 마신 컵은 여기로. 오늘도 누군가 컵을 반만 비우고 갔다.',
   })),
   {
-    id: 'cafe-blender', kind: 'blender', name: '블렌더', reach: 2.4,
+    id: 'cafe-blender', kind: 'blender', name: '블렌더',
     ...at(blender.x + blender.w / 2 + 0.1, blender.y + 0.25, blender.z),
     line: '블렌더 안에 얼음이 반쯤 남아 있다. 누군가 스무디를 만들다 말았다.',
   },
   {
-    id: 'coffee-machine', kind: 'coffee', name: '커피머신', reach: 2.4,
+    id: 'coffee-machine', kind: 'coffee', name: '커피머신',
     ...at(coffee.x + coffee.w / 2 + 0.1, coffee.y + 0.25, coffee.z),
     line: '원두 향이 좋다. 레시피 없이 누르기엔 버튼이 너무 많다.',
   },
   {
-    id: 'raiz-chair', kind: 'chair', name: '의자', reach: 2.4,
+    id: 'raiz-chair', kind: 'chair', name: '의자',
     ...at(pushedChair.x, pushedChair.h + 0.1, pushedChair.z),
     line: '의자가 통로 한가운데까지 밀려나 있다. 라이즈가 급하게 회의에 갔나 보다.',
   },
@@ -60,7 +60,7 @@ export const OFFICE_OBJECTS = [
     line: '사탕 지팡이가 주렁주렁 걸려 있다. 꼭대기 별은 누가 달았을까.',
   },
   {
-    id: 'entrance-tree', kind: 'tree', name: '입구 트리', reach: 2.6,
+    id: 'entrance-tree', kind: 'tree', name: '입구 트리',
     ...at(entranceTree.x, 1.0, entranceTree.z),
     line: '꼭대기 별이 살짝 기울어 있다. 아무도 고칠 생각이 없어 보인다.',
   },

@@ -20,7 +20,7 @@ import { showBanner, goFullscreen } from './install.js';
 import { mmss } from './format.js';
 import { MOVE_SPEED, PLAYER_RADIUS, PICKUP_RADIUS, PICKUP_HEIGHT, HINT_SECONDS, JUMP_SPEED, QUIZ_SECONDS } from '../../shared/constants.js';
 import { resolveCollision, resolvePlayerCollision, clampToCircle, verticalStep, lineOfSight, treasureInSight, treasureTarget } from '../../shared/collision.js';
-import { interactionInReach } from '../../shared/office-interactions.js';
+import { interactionInReach, targetName } from '../../shared/office-interactions.js';
 import * as map from '../../shared/map.js';
 
 const { SPAWN, INTERIORS, MAP_THEME, ZINGA, DESK_INTERACTIONS = [], OFFICE_OBJECTS = [] } = map;
@@ -51,11 +51,13 @@ const closeLeaderButton = leaderDialog.querySelector('button');
 const speakerName = document.querySelector('#leader-name span');
 const speakerLine = document.getElementById('leader-line');
 
+let leaderLabel = null;
 function addLeader(npc) {
   const avatar = createAvatar(npc.variant, { scale: LEADER_SCALE, hat: true });
   const label = makeLabel(`${npc.name} · 리더 NPC`);
-  label.position.y *= LEADER_SCALE;
+  label.position.y = label.position.y * LEADER_SCALE + 0.6; // above the santa hat
   avatar.root.add(label);
+  leaderLabel = label;
   avatar.root.position.set(npc.x, 0, npc.z);
   avatar.root.rotation.y = npc.ry ?? Math.PI;
   scene.add(avatar.root);
@@ -188,8 +190,10 @@ renderer.setAnimationLoop((now) => {
   const openingActive = opening && me && phase === 'opening';
   const openingFocus = openingActive ? opening.update(now) : 0;
   if (!openingActive) view.rotate(look.dx, look.dy);
+  others.visible = !openingActive; // the crowd would stand between the lens and zinga.k
+  if (leaderLabel) leaderLabel.visible = !openingActive; // the opening card names him; the label sits under the timer
 
-  others.update(dt);
+  others.update(dt, view.camera);
   const pushers = others.pushers([]);
   if (officeLobby) pushers.push({ ...ZINGA, vx: 0, vz: 0, r: PLAYER_RADIUS });
   const canMove = me && phase !== 'ended' && !openingActive && !quiz && leaderDialog.hidden;
@@ -238,7 +242,7 @@ renderer.setAnimationLoop((now) => {
   else {
     fp += ((me && indoors(pos.x, pos.z) ? 1 : 0) - fp) * (1 - Math.exp(-dt * 5));
     const camDist = view.follow(player.position, dt, fp);
-    if (openingFocus) opening.blendCamera(view.camera, openingFocus);
+    if (openingFocus) opening.blendCamera(view.camera, openingFocus, player.position);
     if (myAvatar) myAvatar.root.visible = openingFocus < 0.95 && camDist > 0.9;
   }
   const near = me && phase === 'playing' && !quiz ? treasures.nearest(pos.x, pos.z) : null;
@@ -253,11 +257,15 @@ renderer.setAnimationLoop((now) => {
   nearbyLeader = noteHunt && canPick ? null : talkable;
   nearbyDesk = nearbyLeader ? null : officeTarget;
   nearId = canPick ? near.id : null;
-  const label = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
+  const action = nearbyLeader ? '말 걸기' : nearbyDesk || near?.kind === 'note' ? '살펴보기' : giftAction;
+  // PC only: the round phone button has no room for a name
+  const what = !isDesktop ? '' : nearbyLeader ? leader.name : nearbyDesk ? targetName(nearbyDesk) : canPick && near.kind === 'note' ? '쪽지' : '';
+  const label = what ? `${action} · ${what}` : action;
   if (pickLabel.textContent !== label) pickLabel.textContent = label;
   pickBtn.classList.toggle('talk', !!nearbyLeader);
   pickBtn.hidden = !leaderDialog.hidden || !guideEl.hidden || !(nearbyLeader || nearbyDesk || canPick);
   deskHighlight?.set(pickBtn.hidden ? null : nearbyDesk);
+  myAvatar?.setGhost(!pickBtn.hidden); // see the target through my own body
   hint.update(now, !noteHunt && near && remaining <= HINT_SECONDS * 1000 ? near.dist : null);
   atmosphere.update(dt, view.camera);
   post.render(now);
@@ -297,7 +305,7 @@ const net = connect({
       toast('힌트 시작! 가까울수록 소리가 빨라져요', 'gold');
       play('hint');
     }
-    if (me && (phase === 'opening' || (!opening && phase === 'waiting')) && state.phase === 'playing') { toast('출발! 보물을 찾아라'); guide(false); play('start'); }
+    if (me && (phase === 'opening' || (!opening && phase === 'waiting')) && state.phase === 'playing') { toast(noteHunt ? '출발! 응모권을 찾아라' : '출발! 보물을 찾아라'); guide(false); play('start'); }
     if (me && phase === 'playing' && state.phase === 'ended') {
       leaderDialog.hidden = true;
       play('end');
@@ -335,7 +343,6 @@ const scoreEl = document.getElementById('score');
 if (noteHunt) {
   scoreEl.setAttribute('aria-label', '내 응모권');
   document.getElementById('score-label').hidden = false;
-  document.querySelector('#result .sub').hidden = true;
 }
 const toastEl = document.getElementById('toast');
 let nearId = null, toastTimer = 0;
@@ -354,6 +361,14 @@ function setMissions(list) {
     li.textContent = m.done ? `✓ ${m.name}` : m.open ? m.name : '???';
     if (m.open && m.progress) li.append(Object.assign(document.createElement('small'), { textContent: m.progress }));
     if (!m.open && m.hint) li.append(Object.assign(document.createElement('small'), { textContent: m.hint }));
+    if (m.done || !m.open) return li;
+    const guide = m.letters?.length ? m.letters.join(' · ') : m.hint;
+    if (guide) li.append(Object.assign(document.createElement('small'), { className: 'guide', textContent: guide }));
+    if (m.roster) {
+      const reopen = Object.assign(document.createElement('button'), { type: 'button', textContent: '명단 보기' });
+      reopen.addEventListener('click', () => note(m.roster.title, m.roster.text, true, m.roster));
+      li.append(reopen);
+    }
     return li;
   }));
 }
@@ -488,8 +503,13 @@ function leaderInReach() {
     lineOfSight([x, y + 1.2, z], [leader.x, 1.2, leader.z]);
 }
 
+const WAITING_INSPECT = '출발하면 살펴볼 수 있어요';
 function interact() {
   if (phase === 'opening' || !leaderDialog.hidden || !guideEl.hidden) return;
+  if (phase === 'waiting' && nearbyLeader !== leader) {
+    if (toastEl.hidden || toastEl.textContent !== WAITING_INSPECT) toast(WAITING_INSPECT); // held F: one toast
+    return;
+  }
   if (nearbyLeader === leader) showLeader(leader.name, leader.line);
   else if (nearId !== null) openGift();
   else if (nearbyDesk) inspect(nearbyDesk.id);
@@ -599,13 +619,15 @@ guideBtn.addEventListener('click', () => guide(true));
 const resultEl = document.getElementById('result');
 function showResult(ranking) {
   const mine = ranking.find((r) => r.id === me.id);
-  const text = noteHunt ? `|내 응모권 ${mine?.score ?? 0}장`
+  const text = noteHunt ? `|내 응모권 ${mine?.score ?? 0}장|공유 ${mine?.shared ?? 0}장 · 개인 ${(mine?.score ?? 0) - (mine?.shared ?? 0)}장|추첨은 큰 화면에서 진행해요`
     : mine ? `${mine.rank}|보물 ${mine.score}개` : '|이번엔 보물을 못 찾았어요';
   if (resultEl.hidden || resultEl.dataset.text !== text) {
     resultEl.dataset.text = text;
-    const [rank, line] = text.split('|');
+    const [rank, line, split = '', sub = '큰 화면에서 전체 순위를 확인하세요'] = text.split('|');
     resultEl.querySelector('.rank').textContent = rank ? rank + '위' : '';
     resultEl.querySelector('.mine').textContent = line;
+    resultEl.querySelector('.split').textContent = split;
+    resultEl.querySelector('.sub').textContent = sub;
     resultEl.hidden = false;
   }
 }

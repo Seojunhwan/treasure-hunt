@@ -66,10 +66,15 @@ export function makeDeskNameplate(name, monitor, side) {
 // Other players are drawn a little in the past (DELAY) so there are always two snapshots to blend
 // between: steady motion and a steady speed for the walk/run animation, at the cost of 120 ms lag.
 const DELAY = 120;
+const LABEL_HIDE = 3; // m from the lens: a name this close only covers the view
+const LABEL_FULL = 9; // m: nearer than this a name stops growing on screen
+const labelAt = new THREE.Vector3();
 const lerpAngle = (a, b, t) => a + (Math.atan2(Math.sin(b - a), Math.cos(b - a))) * t;
 
 export function createRemotePlayers(scene, fx) {
   const others = new Map();
+  const group = new THREE.Group();
+  scene.add(group);
   return {
     sync(list, selfId) {
       const now = performance.now();
@@ -83,7 +88,7 @@ export function createRemotePlayers(scene, fx) {
           const label = makeLabel(p.name);
           avatar.root.add(label);
           avatar.root.position.set(p.x, p.y ?? 0, p.z);
-          scene.add(avatar.root);
+          group.add(avatar.root);
           o = { avatar, label, buf: [], speed: 0, trail: createTrail(fx) };
           others.set(p.id, o);
         }
@@ -92,12 +97,12 @@ export function createRemotePlayers(scene, fx) {
       }
       for (const [id, o] of others) {
         if (seen.has(id)) continue;
-        scene.remove(o.avatar.root);
+        group.remove(o.avatar.root);
         o.label.material.map.dispose(); o.label.material.dispose();
         others.delete(id);
       }
     },
-    update(dt) {
+    update(dt, camera) {
       const renderT = performance.now() - DELAY;
       for (const o of others.values()) {
         const { avatar, buf, trail } = o;
@@ -117,8 +122,14 @@ export function createRemotePlayers(scene, fx) {
         avatar.setSpeed(o.speed);
         trail(pos.x, pos.y, pos.z, avatar.root.rotation.y, b.air ? 0 : o.speed);
         avatar.update(dt);
+        if (!camera) continue;
+        const d = o.label.getWorldPosition(labelAt).distanceTo(camera.position);
+        const k = Math.min(1, d / LABEL_FULL);
+        o.label.visible = d > LABEL_HIDE;
+        o.label.scale.set(2 * k, 0.5 * k, 1);
       }
     },
+    set visible(v) { group.visible = v; },
     pickUp(id) { others.get(id)?.avatar.pickUp(); },
     // Rendered player positions for body collisions and pushable props.
     pushers(out) {

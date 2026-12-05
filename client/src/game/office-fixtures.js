@@ -10,6 +10,21 @@ export async function addFixtures(scene, mergeStatic) {
     placeSizedOfficeModel(details, model, x, 0, z, w, h, d, q),
   ));
   scene.add(mergeStatic(details));
+  scene.add(passageLamp(OFFICE_LAYOUT.passages.at(-1), dispenser));
+}
+
+// A small ceiling lamp lights the water passage so the dispenser reads from the corridor.
+// No sign or text: the dispenser is the answer to the leaders' letter riddle.
+function passageLamp({ z, h }, dispenser) {
+  const group = new THREE.Group();
+  const x = dispenser.x, lampZ = (dispenser.z + z) / 2;
+  block(group, 0.46, 0.05, 0.46, x, h - 0.025, lampZ, paint(0x4a4f4c));
+  const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), new THREE.MeshBasicMaterial({ color: 0xfff2d2 }));
+  bulb.position.set(x, h - 0.065, lampZ);
+  const light = new THREE.PointLight(0xffdca8, 8, 5, 2);
+  light.position.set(x, h - 0.35, lampZ);
+  group.add(bulb, light);
+  return group;
 }
 
 const paint = (color) => new THREE.MeshLambertMaterial({ color });
